@@ -1,0 +1,1373 @@
+.groundwork-question .jp-MarkdownOutput {
+  border-left: 3px solid var(--jp-brand-color2);
+  padding-left: 10px;
+}
+
+.groundwork-byline {
+  color: var(--jp-ui-font-color2);
+  display: block;
+  font-size: var(--jp-ui-font-size1);
+  margin-bottom: 0.5em;
+}
+
+.jp-MarkdownOutput .groundwork-changed {
+  color: var(--jp-ui-font-color2);
+  display: block;
+  font-size: var(--jp-ui-font-size1);
+  font-style: normal;
+}
+
+.jp-RenderedText pre .groundwork-sentence {
+  color: var(--jp-content-font-color0);
+  font-family: var(--jp-content-font-family);
+  font-size: var(--jp-content-font-size2);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* JupyterLab breaks a printed line in the middle of a word. */
+.groundwork-code .jp-OutputArea-output pre,
+.groundwork-outputs pre {
+  word-break: normal;
+}
+
+.groundwork-before {
+  color: var(--jp-ui-font-color2);
+  font-family: var(--jp-content-font-family);
+  font-size: var(--jp-content-font-size1);
+}
+
+.groundwork-old-outputs {
+  opacity: 0.4;
+}
+
+/* The pale copy is in the place of the empty outputs. */
+.jp-OutputArea:has(+ .groundwork-old-outputs) {
+  display: none;
+}
+
+/* A long first line of folded code would push the dots out of the notebook. */
+.groundwork-code .jp-Placeholder,
+.groundwork-code .jp-Placeholder-content {
+  min-width: 0;
+}
+
+.groundwork-code .jp-PlaceholderText {
+  text-overflow: ellipsis;
+}
+
+.groundwork-controls {
+  margin-left: 4px;
+}
+
+/* The icon is in the place of the bullet, so that all lines start at the same place. */
+.jp-MarkdownOutput
+  li:has(> span > .groundwork-controls > .groundwork-assumption-icon) {
+  list-style: none;
+  position: relative;
+}
+
+.groundwork-assumption-icon {
+  left: -24px;
+  position: absolute;
+  top: calc(0.5lh - 8px);
+}
+
+.groundwork-assumption-icon svg {
+  display: block;
+  fill: var(--jp-inverse-layout-color3);
+  height: 16px;
+  width: 16px;
+}
+
+.groundwork-link {
+  background: none;
+  border: none;
+  color: var(--jp-content-link-color);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--jp-ui-font-size1);
+  margin-right: 8px;
+  padding: 0;
+  text-align: start;
+}
+
+.groundwork-link:hover {
+  text-decoration: underline;
+}
+
+/* An icon before the words. */
+.groundwork-with-icon > :first-child {
+  margin-right: 4px;
+}
+
+.groundwork-with-icon svg {
+  height: 16px;
+  vertical-align: -3px;
+  width: 16px;
+}
+
+.groundwork-link .groundwork-with-icon .jp-icon3[fill] {
+  fill: currentcolor;
+}
+
+.groundwork-link:focus-visible,
+.groundwork-radio:focus-visible,
+.groundwork-tile:focus-visible,
+.groundwork-detail:focus-visible {
+  outline: 1px solid var(--jp-brand-color1);
+  outline-offset: 2px;
+}
+
+.groundwork-caret svg {
+  height: 18px;
+  margin: 0 -2px;
+  vertical-align: middle;
+  width: 18px;
+}
+
+.groundwork-option-list,
+.groundwork-detail,
+.groundwork-leaving {
+  border: 1px solid var(--jp-border-color2);
+  display: block;
+  margin: 6px 0;
+  padding: 8px 10px;
+}
+
+.groundwork-detail-area {
+  margin: 6px 0;
+  position: relative;
+}
+
+.groundwork-detail,
+.groundwork-leaving {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+.groundwork-leaving {
+  inset: 0 0 auto;
+  position: absolute;
+}
+
+/* A second click on a button would be a decision about the next finding. */
+.groundwork-detail-area:has(> .groundwork-leaving) {
+  overflow: clip;
+  overflow-clip-margin: 4px;
+  pointer-events: none;
+}
+
+.groundwork-option {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.groundwork-radio {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  display: block;
+  font: inherit;
+  padding: 0 0 0 22px;
+  position: relative;
+  text-align: left;
+}
+
+.groundwork-radio:disabled {
+  color: var(--jp-ui-font-color2);
+  cursor: default;
+}
+
+.groundwork-radio::before {
+  border: 1px solid var(--jp-ui-font-color2);
+  border-radius: 50%;
+  box-sizing: border-box;
+  content: '';
+  height: 13px;
+  left: 0;
+  position: absolute;
+  top: 0.25em;
+  width: 13px;
+}
+
+.groundwork-radio[aria-checked='true']::before {
+  border: 4px solid var(--jp-brand-color1);
+}
+
+.groundwork-option > .groundwork-note,
+.groundwork-option > .groundwork-changes,
+.groundwork-no-code {
+  display: block;
+  margin-left: 22px;
+}
+
+.groundwork-no-code > .groundwork-note {
+  margin-left: 0;
+}
+
+.groundwork-note,
+.groundwork-changes {
+  color: var(--jp-ui-font-color2);
+  font-size: var(--jp-ui-font-size1);
+}
+
+.groundwork-changes {
+  display: block;
+}
+
+.jp-MarkdownOutput .groundwork-changes pre {
+  background: var(--jp-cell-editor-background);
+  border: 1px solid var(--jp-cell-editor-border-color);
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+  padding: 4px 8px;
+
+  /* Code at the end of a long line has to be in view. */
+  white-space: pre-wrap;
+}
+
+.groundwork-changes del {
+  color: var(--jp-ui-font-color2);
+}
+
+.groundwork-changes ins {
+  background: color-mix(
+    in srgb,
+    var(--jp-success-color1) 25%,
+    var(--jp-layout-color1)
+  );
+  color: var(--jp-ui-font-color0);
+  text-decoration: none;
+}
+
+.groundwork-outdated,
+.groundwork-state {
+  display: block;
+  font-size: var(--jp-ui-font-size1);
+}
+
+.groundwork-outdated {
+  color: var(--jp-warn-color0);
+}
+
+.groundwork-state {
+  color: var(--jp-ui-font-color2);
+}
+
+.groundwork-new-answer {
+  background: var(--jp-layout-color1);
+  border: 1px solid var(--jp-border-color1);
+  border-radius: 12px;
+  bottom: 20px;
+  box-shadow: var(--jp-elevation-z4);
+  color: var(--jp-content-link-color);
+  cursor: pointer;
+  font-size: var(--jp-ui-font-size1);
+  left: 50%;
+  padding: 4px 12px;
+  position: absolute;
+  transform: translateX(-50%);
+  z-index: 10;
+}
+
+.groundwork-summary-line,
+.groundwork-summary {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.groundwork-summary-line {
+  margin: 8px 0;
+}
+
+.groundwork-summary {
+  font-size: var(--jp-content-font-size1);
+}
+
+.groundwork-summary strong {
+  font-size: var(--jp-content-font-size2);
+  font-variant-numeric: tabular-nums;
+}
+
+.groundwork-look {
+  color: var(--jp-warn-color0);
+  font-weight: 600;
+}
+
+.groundwork-work-controls {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--jp-ui-font-size1);
+  gap: 4px 16px;
+  margin-bottom: 8px;
+}
+
+.groundwork-work-form {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.groundwork-work-controls input {
+  width: 260px;
+}
+
+.groundwork-used {
+  display: grid;
+  font-size: var(--jp-ui-font-size1);
+  gap: 3px;
+  margin: 8px 0;
+}
+
+.groundwork-used .groundwork-link,
+.groundwork-corrected .groundwork-link {
+  margin-right: 0;
+}
+
+.groundwork-used [data-differs]::before {
+  background: var(--jp-warn-color1);
+  border-radius: 50%;
+  content: '';
+  display: inline-block;
+  height: 8px;
+  margin-right: 5px;
+  width: 8px;
+}
+
+.groundwork-stop {
+  align-items: center;
+  background: none;
+  border: none;
+  border-radius: 3px;
+  color: var(--jp-ui-font-color2);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: var(--jp-ui-font-size0);
+  gap: 4px;
+
+  /* Room for "Resume", so that the circle stays in its place. */
+  min-width: 67px;
+  padding: 0 2px;
+}
+
+.groundwork-stop .jp-icon3[fill] {
+  fill: currentcolor;
+}
+
+.groundwork-stop-ring {
+  border: 1.5px solid currentcolor;
+  border-radius: 50%;
+  box-sizing: border-box;
+  display: grid;
+  height: 16px;
+  place-items: center;
+  width: 16px;
+}
+
+.groundwork-stop:hover {
+  color: var(--jp-ui-font-color0);
+}
+
+.groundwork-stop[data-state='working']:hover {
+  color: var(--jp-error-color1);
+}
+
+.groundwork-stop:focus-visible {
+  outline: 2px solid var(--jp-brand-color1);
+}
+
+.groundwork-stop svg {
+  display: block;
+  height: 12px;
+  width: 12px;
+}
+
+/* JupyterLab shows its hidden cells again when cells move. */
+.groundwork-closed {
+  display: none;
+}
+
+.jp-MarkdownOutput .groundwork-cells-note {
+  margin-top: 8px;
+}
+
+/* The tiles show the same counts, and the heading above them would be alone. */
+.groundwork-findings .jp-MarkdownOutput > p:first-of-type,
+.groundwork-findings .jp-MarkdownOutput > h4:has(+ p:last-child) {
+  display: none;
+}
+
+/* The first line of folded code can have the choice of the agent. */
+.groundwork-not-chosen .jp-PlaceholderText {
+  display: none;
+}
+
+/* The question above already shows the choices and the messages of the agents. Only the lines with findings begin with a link. */
+.groundwork-findings
+  .jp-MarkdownOutput
+  > p:has(+ ul):not(:has(+ ul > li > a:first-child)),
+.groundwork-findings .jp-MarkdownOutput > ul:not(:has(> li > a:first-child)),
+.groundwork-findings
+  .jp-MarkdownOutput
+  > details:not(:has(> ul > li > a:first-child)) {
+  display: none;
+}
+
+.groundwork-instructions {
+  color: var(--jp-ui-font-color2);
+  font-size: var(--jp-ui-font-size1);
+  margin-bottom: 8px;
+}
+
+.groundwork-instructions pre {
+  color: var(--jp-ui-font-color1);
+  font-family: var(--jp-ui-font-family);
+  white-space: pre-wrap;
+}
+
+.groundwork-instructions .groundwork-setup {
+  font-family: var(--jp-code-font-family);
+}
+
+.groundwork-tiles {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(var(--groundwork-tile), 100%), 1fr)
+  );
+}
+
+.groundwork-tile {
+  background: var(--jp-layout-color1);
+  border: 1px solid var(--jp-border-color2);
+  color: var(--jp-ui-font-color3);
+  cursor: pointer;
+  display: flex;
+  font-family: var(--jp-ui-font-family);
+  font-size: var(--jp-ui-font-size0);
+  gap: 4px;
+  height: 22px;
+  line-height: 20px;
+  overflow: hidden;
+  padding: 0 6px;
+  text-align: left;
+}
+
+.groundwork-tile-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.groundwork-tile[data-state='working'] {
+  animation: groundwork-working 1.6s ease-in-out infinite alternate;
+  border-color: var(--jp-brand-color1);
+  color: var(--jp-ui-font-color1);
+}
+
+.groundwork-tile[data-state='stopped'] {
+  border-color: var(--jp-ui-font-color2);
+  color: var(--jp-ui-font-color1);
+}
+
+.groundwork-tile[data-state='done'] {
+  background: var(--jp-layout-color2);
+  color: var(--jp-ui-font-color1);
+}
+
+.groundwork-tile[data-state='checked'] {
+  background: color-mix(
+    in srgb,
+    var(--jp-success-color1) 22%,
+    var(--jp-layout-color1)
+  );
+  border-color: var(--jp-success-color1);
+  color: var(--jp-ui-font-color0);
+}
+
+.groundwork-tile[data-state='look'] {
+  background: color-mix(
+    in srgb,
+    var(--jp-warn-color1) 25%,
+    var(--jp-layout-color1)
+  );
+  border-color: var(--jp-warn-color0);
+  color: var(--jp-ui-font-color0);
+  font-weight: 600;
+}
+
+.groundwork-tile[data-assumed-differently] {
+  border-style: dashed;
+}
+
+.groundwork-tile[data-linked] {
+  outline: 2px solid var(--jp-brand-color2);
+}
+
+.groundwork-tile[data-linked='chose differently'] {
+  outline-color: var(--jp-warn-color1);
+}
+
+.groundwork-tile[aria-pressed='true'] {
+  outline: 2px solid var(--jp-brand-color1);
+}
+
+.groundwork-moving {
+  left: 0;
+  outline: 2px solid var(--jp-brand-color1);
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+}
+
+.groundwork-tiles:has(> .groundwork-moving) .groundwork-tile {
+  outline-color: transparent;
+}
+
+.groundwork-squares {
+  grid-template-columns: repeat(auto-fill, 16px);
+}
+
+.groundwork-squares .groundwork-tile {
+  height: 16px;
+  line-height: 14px;
+  padding: 0 3px;
+}
+
+.groundwork-squares .groundwork-tile-name {
+  display: none;
+}
+
+@keyframes groundwork-working {
+  to {
+    background: color-mix(
+      in srgb,
+      var(--jp-brand-color1) 25%,
+      var(--jp-layout-color1)
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .groundwork-tile[data-state='working'],
+  .groundwork-agent[data-state='working']::before,
+  .groundwork-working::before {
+    animation: none;
+  }
+}
+
+.groundwork-prompt .jp-InputArea-editor {
+  background: var(--jp-layout-color1);
+  border-color: var(--jp-brand-color1);
+}
+
+/* The line below the question is a second row of the input area. */
+.groundwork-prompt .jp-InputArea,
+.groundwork-sent .jp-InputArea {
+  flex-wrap: wrap;
+}
+
+.groundwork-prompt .jp-InputArea-editor,
+.groundwork-sent .jp-MarkdownOutput {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+}
+
+/* A question about a question makes no sense. */
+.groundwork-prompt [data-jp-item-name='ask-about-cell'],
+.groundwork-sent [data-jp-item-name='ask-about-cell'] {
+  display: none;
+}
+
+/* JupyterLab's own words for an empty Markdown cell. */
+.groundwork-prompt .cm-placeholder {
+  display: none;
+}
+
+.groundwork-prompt .cm-content {
+  font-family: var(--jp-content-font-family);
+  font-size: var(--jp-content-font-size1);
+}
+
+.groundwork-empty .jp-InputArea-editor {
+  position: relative;
+}
+
+.groundwork-empty .jp-InputArea-editor::before {
+  align-items: center;
+  color: var(--jp-ui-font-color2);
+  content: attr(data-hint);
+  display: flex;
+  font-family: var(--jp-content-font-family);
+  font-size: var(--jp-content-font-size1);
+  inset: 0 0 0 8px;
+  pointer-events: none;
+  position: absolute;
+  z-index: 1;
+}
+
+.groundwork-prompt-footer {
+  box-sizing: border-box;
+  color: var(--jp-ui-font-color2);
+  flex: 0 0 100%;
+  font-size: var(--jp-ui-font-size1);
+  padding: 4px 0 0 calc(var(--jp-cell-prompt-width) + 1px);
+}
+
+/* In a narrow window, JupyterLab puts the parts of a cell in one column. */
+@media only screen and (width <= 760px) {
+  .groundwork-prompt .jp-InputArea,
+  .groundwork-sent .jp-InputArea {
+    flex-wrap: nowrap;
+  }
+
+  .groundwork-prompt .jp-InputArea-editor,
+  .groundwork-sent .jp-MarkdownOutput,
+  .groundwork-prompt-footer {
+    flex: none;
+  }
+
+  .groundwork-prompt-footer {
+    padding-left: var(--jp-code-padding);
+  }
+}
+
+.groundwork-prompt-line {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  justify-content: space-between;
+}
+
+.groundwork-prompt-send kbd {
+  background: none;
+  border: none;
+  color: var(--jp-ui-font-color2);
+  font-family: var(--jp-ui-font-family);
+  margin-left: 6px;
+}
+
+.groundwork-icon {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0 4px;
+  vertical-align: middle;
+}
+
+.groundwork-icon svg {
+  height: 14px;
+  width: 14px;
+}
+
+.groundwork-problem {
+  color: var(--jp-ui-font-color0);
+  margin-top: 4px;
+}
+
+.groundwork-problem a {
+  color: var(--jp-content-link-color);
+}
+
+.groundwork-working::before {
+  animation: groundwork-pulse 1s ease-in-out infinite alternate;
+  background: var(--jp-brand-color1);
+  border-radius: 50%;
+  content: '';
+  display: inline-block;
+  height: 8px;
+  margin-right: 6px;
+  width: 8px;
+}
+
+.groundwork-permission {
+  border-left: 3px solid var(--jp-warn-color1);
+  color: var(--jp-ui-font-color0);
+  padding-left: 10px;
+}
+
+.groundwork-permission pre {
+  background: var(--jp-cell-editor-background);
+  border: 1px solid var(--jp-cell-editor-border-color);
+  font-family: var(--jp-code-font-family);
+  font-size: var(--jp-code-font-size);
+  overflow-wrap: anywhere;
+  padding: 6px 8px;
+  white-space: pre-wrap;
+}
+
+.groundwork-buttons {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+@keyframes groundwork-pulse {
+  to {
+    opacity: 0.25;
+  }
+}
+
+.groundwork-task-options {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--jp-ui-font-size1);
+  gap: 6px 10px;
+  margin-bottom: 8px;
+}
+
+.groundwork-task-option {
+  background: var(--jp-layout-color1);
+  border: 1px solid var(--jp-border-color1);
+  border-radius: 10px;
+  color: var(--jp-ui-font-color1);
+  cursor: pointer;
+  font: inherit;
+  padding: 1px 9px;
+  text-align: left;
+}
+
+.groundwork-task-option[aria-pressed='true'] {
+  border-color: var(--jp-brand-color1);
+  box-shadow: 0 0 0 1px var(--jp-brand-color1);
+}
+
+.groundwork-tile[data-other] {
+  opacity: 0.35;
+}
+
+.groundwork-messages {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--jp-ui-font-size1);
+  gap: 4px 16px;
+  margin-top: 8px;
+}
+
+.groundwork-messages > details[open] {
+  flex: 1 1 100%;
+}
+
+.jp-MarkdownOutput .groundwork-messages ul {
+  margin: 6px 0;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.jp-MarkdownOutput blockquote:has(.groundwork-dispute) {
+  border-left: 3px solid var(--jp-warn-color1);
+  color: var(--jp-ui-font-color0);
+}
+
+.jp-MarkdownOutput blockquote:has(.groundwork-resolved) {
+  border-left-color: var(--jp-border-color2);
+  color: var(--jp-ui-font-color2);
+}
+
+.groundwork-rows {
+  gap: 0;
+  grid-template-columns: 1fr;
+}
+
+.groundwork-rows .groundwork-tile {
+  border-width: 0 0 1px;
+  height: auto;
+  min-height: 22px;
+}
+
+.groundwork-rows .groundwork-tile[data-state] {
+  background: none;
+  border-color: var(--jp-border-color2);
+  border-style: solid;
+  color: var(--jp-ui-font-color1);
+  font-weight: normal;
+  padding: 2px 6px;
+}
+
+.groundwork-rows .groundwork-tile > :first-child {
+  flex: 0 0 10px;
+}
+
+.groundwork-rows .groundwork-tile-name {
+  flex: 0 0 120px;
+}
+
+.groundwork-rows .groundwork-tile[data-state='look'] > :first-child,
+.groundwork-rows [data-state='look'] .groundwork-tile-name {
+  color: var(--jp-warn-color0);
+  font-weight: 600;
+}
+
+/* The next row can move over the finding that leaves. */
+.groundwork-rows:has(.groundwork-leaving)
+  .groundwork-tile[aria-pressed='true'] {
+  background: var(--jp-layout-color1);
+  z-index: 1;
+}
+
+.groundwork-tile-finding {
+  font-weight: normal;
+  white-space: normal;
+}
+
+.groundwork-agents {
+  background: var(--jp-layout-color1);
+  color: var(--jp-ui-font-color1);
+  font-size: var(--jp-ui-font-size1);
+  overflow-y: auto;
+}
+
+.groundwork-agents-empty {
+  color: var(--jp-ui-font-color2);
+  padding: 0 12px;
+}
+
+.groundwork-agents-title {
+  background: var(--jp-layout-color2);
+  border: none;
+  border-bottom: 1px solid var(--jp-border-color2);
+  color: var(--jp-ui-font-color1);
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  font-weight: 600;
+  justify-content: space-between;
+  padding: 5px 12px;
+  position: sticky;
+  text-align: left;
+  top: 32px;
+  width: 100%;
+  z-index: 1;
+}
+
+.groundwork-agents section > p {
+  margin: 0;
+  padding: 5px 12px;
+}
+
+.groundwork-agents ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.groundwork-agents-question {
+  color: var(--jp-ui-font-color2);
+  padding: 5px 12px 2px;
+}
+
+/* Four rows and a half, so that the lists of the agents stay in view. The half row shows that there are more. */
+.groundwork-progress-list {
+  max-height: 297px;
+  overflow-y: auto;
+}
+
+.groundwork-progress {
+  align-items: center;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--jp-border-color2);
+  color: inherit;
+  cursor: pointer;
+  display: grid;
+  font: inherit;
+  gap: 5px 8px;
+  grid-template-columns: 16px 1fr auto;
+  padding: 8px 8px 9px 12px;
+  text-align: left;
+  width: 100%;
+}
+
+.groundwork-progress:hover {
+  background: var(--jp-layout-color2);
+}
+
+.groundwork-progress:focus-visible {
+  outline: 2px solid var(--jp-brand-color1);
+  outline-offset: -2px;
+}
+
+.groundwork-progress svg {
+  display: block;
+}
+
+.groundwork-progress-question {
+  color: var(--jp-content-link-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.groundwork-progress-bar {
+  background: var(--jp-layout-color3);
+  border-radius: 2px;
+  display: flex;
+  gap: 1px;
+  grid-column: 2 / -1;
+  height: 5px;
+  overflow: hidden;
+}
+
+/* One agent of hundreds has a part that a person sees. */
+.groundwork-progress-bar > span {
+  flex: 0 1 0;
+  min-width: 3px;
+}
+
+.groundwork-progress-bar > [data-state='working'] {
+  background: var(--jp-brand-color1);
+}
+
+.groundwork-progress-bar > [data-state='stopped'] {
+  background: var(--jp-ui-font-color2);
+}
+
+.groundwork-progress-about {
+  color: var(--jp-ui-font-color2);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--jp-ui-font-size0);
+  gap: 0 8px;
+  grid-column: 2 / -1;
+}
+
+.groundwork-progress-about > :first-child {
+  flex: 1 1 60px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.groundwork-agent {
+  align-items: start;
+  border-bottom: 1px solid var(--jp-border-color3);
+  display: flex;
+  padding: 5px 4px 5px 26px;
+  position: relative;
+}
+
+.groundwork-agent::before {
+  background: var(--jp-border-color1);
+  border-radius: 50%;
+  content: '';
+  height: 9px;
+  left: 11px;
+  position: absolute;
+  top: 10px;
+  width: 9px;
+}
+
+.groundwork-agent[data-state='working']::before {
+  animation: groundwork-pulse 1s ease-in-out infinite alternate;
+  background: var(--jp-brand-color1);
+}
+
+.groundwork-agent[data-state='stopped']::before {
+  background: none;
+  border: 2px solid var(--jp-ui-font-color2);
+  border-radius: 0;
+  box-sizing: border-box;
+}
+
+.groundwork-agent[data-state='asks']::before,
+.groundwork-agent[data-state='look']::before,
+.groundwork-agent[data-state='stuck']::before,
+.groundwork-progress-bar > [data-state='look'],
+.groundwork-progress-bar > [data-state='stuck'] {
+  background: var(--jp-warn-color1);
+}
+
+.groundwork-agent[data-state='done']::before,
+.groundwork-progress-bar > [data-state='done'] {
+  background: var(--jp-success-color1);
+}
+
+.groundwork-agent-main {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  display: grid;
+  flex: 1 1 0;
+  font: inherit;
+  gap: 1px 8px;
+  grid-template-columns: 1fr auto;
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+}
+
+.groundwork-agent-name {
+  font-weight: 600;
+}
+
+.groundwork-agent-time {
+  color: var(--jp-ui-font-color2);
+  font-variant-numeric: tabular-nums;
+}
+
+.groundwork-agent-name,
+.groundwork-agent-about {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.groundwork-agent-about {
+  color: var(--jp-ui-font-color2);
+  font-size: var(--jp-ui-font-size0);
+  grid-column: 1 / -1;
+}
+
+.groundwork-agent > .groundwork-link {
+  font-size: var(--jp-ui-font-size0);
+  margin: 2px 4px 0 6px;
+}
+
+/* The assumption stays readable, because the dot already marks it. */
+.groundwork-against {
+  font-size: var(--jp-ui-font-size1);
+  margin-right: 4px;
+}
+
+.groundwork-against::before {
+  background: var(--jp-warn-color1);
+  border-radius: 50%;
+  content: '';
+  display: inline-block;
+  height: 9px;
+  margin-right: 5px;
+  width: 9px;
+}
+
+.groundwork-against[data-state='kept'] {
+  color: var(--jp-ui-font-color2);
+  margin-right: 8px;
+}
+
+.groundwork-against[data-state='kept']::before {
+  background: none;
+  border: 1px solid var(--jp-ui-font-color2);
+  box-sizing: border-box;
+}
+
+.jp-tocItem-content[data-groundwork='look']::after {
+  background: var(--jp-warn-color1);
+  border-radius: 50%;
+  content: '';
+  display: inline-block;
+  height: 7px;
+  margin-left: 6px;
+  vertical-align: middle;
+  width: 7px;
+}
+
+.groundwork-others {
+  display: block;
+}
+
+.groundwork-own-option,
+.groundwork-decide {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--jp-ui-font-size1);
+  gap: 4px 10px;
+  margin: 6px 0;
+}
+
+.groundwork-own-option label {
+  align-items: center;
+  display: flex;
+  flex: 0 1 460px;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.groundwork-own-option input,
+.groundwork-decide input {
+  flex: 1 1 240px;
+  max-width: 360px;
+  min-width: 0;
+}
+
+/* Hidden by opacity, so that the text does not move when the link appears. */
+.groundwork-on-hover {
+  margin-left: 10px;
+  opacity: 0;
+}
+
+.groundwork-question:hover .groundwork-on-hover,
+.groundwork-question.jp-mod-active .groundwork-on-hover,
+.groundwork-on-hover:focus-within {
+  opacity: 1;
+}
+
+.groundwork-edit-question {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.groundwork-request,
+.groundwork-reply {
+  color: var(--jp-ui-font-color1);
+  font-size: var(--jp-ui-font-size1);
+  margin: 6px 0;
+}
+
+.groundwork-request .groundwork-prompt-line {
+  justify-content: flex-start;
+}
+
+.groundwork-install {
+  display: grid;
+  gap: 2px 12px;
+  grid-template-columns: auto 1fr;
+  margin: 4px 0;
+}
+
+.groundwork-install dd {
+  margin: 0;
+}
+
+/* The toolbar of the cell would cover the buttons of the suggestion. */
+.groundwork-suggested .jp-InputArea-editor,
+.groundwork-suggested .jp-cell-toolbar {
+  display: none;
+}
+
+.groundwork-suggestion {
+  flex: 0 0 100%;
+  padding-left: calc(var(--jp-cell-prompt-width) + 1px);
+}
+
+.jp-InputArea:has(> .groundwork-suggestion) {
+  flex-wrap: wrap;
+}
+
+.jp-InputArea:has(> .groundwork-suggestion) > .jp-InputArea-editor {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+}
+
+.groundwork-suggested .groundwork-suggestion {
+  border: 1px solid var(--jp-warn-color1);
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 6px 10px;
+}
+
+.groundwork-suggestion-head {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--jp-ui-font-size1);
+  gap: 4px 16px;
+  justify-content: space-between;
+}
+
+.groundwork-suggestion-head .groundwork-buttons {
+  margin-top: 0;
+}
+
+.groundwork-suggestion .jp-CodeMirrorEditor {
+  margin: 6px 0;
+}
+
+/* The signs tell the lines apart without the colors. */
+.groundwork-suggestion .cm-line::before {
+  content: '  ';
+}
+
+.groundwork-suggestion .cm-changedLine::before {
+  content: '+ ';
+}
+
+.groundwork-suggestion .cm-deletedLine::before {
+  content: '- ';
+}
+
+.groundwork-suggestion .cm-line.cm-changedLine {
+  background: color-mix(in srgb, var(--jp-success-color1) 15%, transparent);
+}
+
+.groundwork-suggestion .cm-deletedChunk {
+  background: color-mix(in srgb, var(--jp-error-color1) 15%, transparent);
+}
+
+/* jupyterlab-diff gives these lines a red of its own in every editor. */
+.groundwork-suggestion .cm-deletedLine {
+  background: none;
+}
+
+/* On the red background of the library, numbers are hard to read. */
+.groundwork-suggestion .cm-editor .cm-deletedText {
+  background: linear-gradient(var(--jp-error-color1), var(--jp-error-color1))
+    bottom / 100% 2px no-repeat;
+}
+
+.groundwork-filters {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--jp-ui-font-size1);
+  gap: 6px 10px;
+  margin-bottom: 8px;
+}
+
+.groundwork-filters input {
+  margin-left: auto;
+  width: 160px;
+}
+
+.groundwork-shown {
+  font-size: var(--jp-ui-font-size1);
+  margin-bottom: 8px;
+}
+
+.groundwork-tabs {
+  background: var(--jp-layout-color1);
+  border-bottom: 1px solid var(--jp-border-color1);
+  display: flex;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.groundwork-tabs button {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--jp-ui-font-color2);
+  cursor: pointer;
+  flex: 1 1 0;
+  font: inherit;
+  padding: 7px 4px 5px;
+}
+
+.groundwork-tabs button[aria-selected='true'] {
+  border-bottom-color: var(--jp-brand-color1);
+  color: var(--jp-ui-font-color0);
+}
+
+.groundwork-agent-concern {
+  color: var(--jp-warn-color0);
+  font-size: var(--jp-ui-font-size0);
+  grid-column: 1 / -1;
+}
+
+.groundwork-agent[data-chosen] {
+  background: var(--jp-layout-color2);
+}
+
+.groundwork-agent[data-relation='user'] {
+  border-left: 3px solid var(--jp-brand-color1);
+  padding-left: 23px;
+}
+
+.groundwork-agent[data-relation='used'] {
+  border-left: 3px solid var(--jp-border-color0);
+  padding-left: 23px;
+}
+
+.groundwork-agents-heading {
+  background: var(--jp-layout-color2);
+  font-size: var(--jp-ui-font-size1);
+  margin: 0;
+  padding: 5px 12px;
+}
+
+.groundwork-choice {
+  border-bottom: 1px solid var(--jp-border-color3);
+  padding: 5px 12px;
+}
+
+.groundwork-choice > div {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  margin-bottom: 4px;
+}
+
+.groundwork-choice > div > span:first-child {
+  flex: 1 1 100%;
+}
+
+.groundwork-agent:has(> .groundwork-agent-links) {
+  display: block;
+}
+
+.groundwork-agent:has(> .groundwork-agent-links) > .groundwork-agent-main {
+  width: 100%;
+}
+
+.groundwork-agent-links {
+  color: var(--jp-ui-font-color2);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--jp-ui-font-size0);
+  gap: 0 10px;
+}
+
+.groundwork-agent-links .groundwork-link {
+  font-size: var(--jp-ui-font-size0);
+}
+
+.groundwork-more {
+  align-self: center;
+  background: none;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  display: flex;
+  padding: 2px 4px;
+}
+
+.groundwork-more:hover,
+.groundwork-more[aria-expanded='true'] {
+  background: var(--jp-layout-color2);
+}
+
+/* JupyterLab gives each item one line, with the shortcut on the right. */
+.groundwork-menu .lm-Menu-item {
+  display: block;
+  line-height: var(--jp-content-line-height);
+  max-height: none;
+  max-width: 340px;
+  padding: 4px 20px;
+  white-space: normal;
+}
+
+.groundwork-menu .lm-Menu-itemLabel,
+.groundwork-menu .lm-Menu-itemShortcut {
+  display: block;
+  padding: 0;
+  text-align: left;
+}
+
+.groundwork-menu .lm-Menu-itemShortcut {
+  color: var(--jp-ui-font-color2);
+}
+
+.groundwork-menu .lm-Menu-itemIcon,
+.groundwork-menu .lm-Menu-itemSubmenuIcon {
+  display: none;
+}

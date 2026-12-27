@@ -1,0 +1,187 @@
+{
+  "title": "Whybook Groundwork",
+  "description": "These settings control how AI agents answer the questions that you ask in notebooks, and how the answers are shown.",
+  "jupyter.lab.toolbars": {
+    "Notebook": [
+      {
+        "name": "ask",
+        "command": "groundwork:ask",
+        "label": "Ask",
+        "rank": 50
+      }
+    ],
+    "Cell": [
+      {
+        "name": "ask-about-cell",
+        "command": "groundwork:ask-about-cell",
+        "rank": 0
+      }
+    ]
+  },
+  "jupyter.lab.menus": {
+    "context": [
+      {
+        "command": "groundwork:ask-about-file",
+        "selector": ".jp-DirListing-item[data-isdir=\"false\"]",
+        "rank": 2
+      },
+      {
+        "command": "groundwork:keep-message",
+        "selector": ".jp-chat-message-container",
+        "rank": 0
+      }
+    ]
+  },
+  "jupyter.lab.shortcuts": [
+    {
+      "command": "groundwork:send",
+      "keys": ["Shift Enter"],
+      "selector": ".jp-Notebook.jp-mod-editMode .groundwork-prompt"
+    },
+    {
+      "command": "groundwork:send",
+      "keys": ["Shift Enter"],
+      "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) .groundwork-prompt:focus"
+    },
+    {
+      "command": "groundwork:send",
+      "keys": ["Accel Enter"],
+      "selector": ".jp-Notebook.jp-mod-editMode .groundwork-prompt"
+    },
+    {
+      "command": "groundwork:send",
+      "keys": ["Accel Enter"],
+      "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) .groundwork-prompt:focus"
+    }
+  ],
+  "type": "object",
+  "properties": {
+    "whenAssuming": {
+      "title": "When an agent has to assume something",
+      "description": "To answer a question, an agent often has to assume something, such as which rows to leave out. This setting controls whether the agent runs its code with its own choice, or whether Groundwork shows you the options first and runs the code after you have chosen. In both cases, the answer lists what the agent assumed.",
+      "type": "string",
+      "default": "go on",
+      "oneOf": [
+        {
+          "const": "go on",
+          "title": "Go on and tell me"
+        },
+        {
+          "const": "ask first",
+          "title": "Ask me first, with the usual choice marked"
+        },
+        {
+          "const": "keep closed",
+          "title": "Ask me first, with no choice marked"
+        }
+      ]
+    },
+    "foldCode": {
+      "title": "Fold the code of an answer",
+      "description": "When this setting is on, Groundwork folds the code cells of each new answer, so that you see the question, the assumptions and the result together. You can click the folded code to open it. Groundwork does not fold code that fails.",
+      "type": "boolean",
+      "default": true
+    },
+    "largeSentence": {
+      "title": "Show the answer in large text",
+      "description": "Groundwork asks agents to print their answer as one sentence before any other output. When this setting is on, that sentence is shown in larger text than the rest of the output.",
+      "type": "boolean",
+      "default": true
+    },
+    "followAnswers": {
+      "title": "Scroll to a new answer",
+      "description": "When this setting is on, the notebook scrolls to each new answer, unless you are typing or reading elsewhere in the notebook. When it is off, the notebook does not scroll, and a button with the text \"New answer below\" appears instead.",
+      "type": "boolean",
+      "default": true
+    },
+    "markRunsAbove": {
+      "title": "Mark an answer when a cell above it ran later",
+      "description": "A cell above an answer can change the data that the answer uses. When this setting is on, Groundwork shows a line with \"Run again\" at an answer if a cell above it has run more recently than the answer. This line also appears when you run a cell again without changing it.",
+      "type": "boolean",
+      "default": false
+    },
+    "tasksView": {
+      "title": "How to show the tasks of subagents",
+      "description": "An agent can split a large question into tasks and give each task to a subagent. This setting controls whether the question shows its tasks as a grid of small tiles, or as a list that includes the finding of each task.",
+      "type": "string",
+      "oneOf": [
+        {
+          "const": "tiles",
+          "title": "Tiles, one for each task"
+        },
+        {
+          "const": "list",
+          "title": "A list, with the finding of each task"
+        }
+      ],
+      "default": "tiles"
+    },
+    "tasksWhere": {
+      "title": "Where subagents work",
+      "description": "This setting controls whether subagents write their code in the notebook that contains the question, or in a separate notebook for each task. When subagents work in the notebook that contains the question, they share its kernel, but each task has its own copy of the variables, and you can still run cells while they work. This is only possible with a Python kernel.",
+      "type": "string",
+      "oneOf": [
+        {
+          "const": "agent",
+          "title": "The agent decides"
+        },
+        {
+          "const": "cells",
+          "title": "Always in the notebook with the question"
+        },
+        {
+          "const": "notebooks",
+          "title": "Always in a notebook for each task"
+        }
+      ],
+      "default": "agent"
+    },
+    "firstTasks": {
+      "title": "Number of tasks to do first",
+      "description": "When a question has many tasks, subagents do only this number of them at first. You can check these findings before you start the other tasks. This happens only when the question has more than twice this number of tasks. If you set the number to 0, all tasks start without this pause.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 5
+    },
+    "agentMessages": {
+      "title": "Subagents can write to each other",
+      "description": "When this setting is on, subagents that work on the same question can send messages to each other, for example about an error in the data that affects several tasks. You can read these messages below the question. When it is off, subagents cannot send messages to each other.",
+      "type": "boolean",
+      "default": true
+    },
+    "backgroundKernels": {
+      "title": "Number of tasks that can run code at the same time",
+      "description": "This setting limits how many tasks can run code at the same time. The other tasks wait until one of these tasks has finished. A higher number can make the work faster, but it also needs more memory, because each task that has its own notebook starts its own kernel.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64,
+      "default": 4
+    },
+    "tellChanges": {
+      "title": "Tell the agent what you changed",
+      "description": "You can replace an assumption in an answer with another option. When this setting is on, Groundwork adds a list of these changes to the next message that you send to the agent. Groundwork does not send a message to the agent when you only change an assumption.",
+      "type": "boolean",
+      "default": true
+    },
+    "contentsMarks": {
+      "title": "Mark questions that need you in the table of contents",
+      "description": "When this setting is on, the table of contents shows a dot next to each question that needs your attention. A question needs your attention when the data contradict one of its assumptions, when someone disputes its answer, when another answer that it builds on has changed, or when an agent waits for your choice or your permission.",
+      "type": "boolean",
+      "default": true
+    },
+    "agentsPanel": {
+      "title": "Show agents and answers in the left side bar",
+      "description": "When this setting is on, the left side bar has an icon with a robot, which opens a panel with two lists. The \"Agents\" list shows the agents that work on questions in your open notebooks, and whether each of them is working or has finished. The \"Answers\" list shows the answers in all notebooks of the current folder, and which answers use the results of other answers.",
+      "type": "boolean",
+      "default": true
+    },
+    "launcherTile": {
+      "title": "Show \"Ask about data\" in the launcher",
+      "description": "When this setting is on, the launcher has a tile with the text \"Ask about data\". The tile opens a new notebook in which you can write a question for an agent. The tile only appears when Jupyter AI's chat is installed.",
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "additionalProperties": false
+}

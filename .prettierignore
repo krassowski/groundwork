@@ -1,0 +1,10 @@
+node_modules
+**/node_modules
+**/lib
+**/package.json
+!/package.json
+whybook_groundwork
+eslint.config.mjs
+.venv
+# Markdown is written by hand and not checked
+**/*.md
