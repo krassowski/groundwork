@@ -1,0 +1,921 @@
+/* The tab of the agents of a question. */
+
+.groundwork-talk-tab {
+  background: var(--jp-layout-color1);
+  color: var(--jp-ui-font-color1);
+  font-family: var(--jp-ui-font-family);
+  font-size: var(--jp-ui-font-size1);
+  outline: none;
+
+  /* The line of a message, for an agent that chose as the other one did. */
+  --groundwork-used: var(--jp-brand-color1);
+  --groundwork-other: var(--jp-warn-color0);
+  --groundwork-against: var(--jp-ui-font-color2);
+  --groundwork-row-time: 0.45s;
+}
+
+/* Without this, the side panel of Jupyter Notebook is too narrow for the graph. */
+#jp-right-stack:has(.groundwork-talk-side:not(.lm-mod-hidden)) {
+  min-width: 500px;
+}
+
+.groundwork-talk-host,
+.groundwork-talk {
+  height: 100%;
+}
+
+.groundwork-talk-empty {
+  flex: 1 1 0;
+  padding: 12px 18px;
+}
+
+.groundwork-talk-page {
+  display: flex;
+  height: 100%;
+  outline: none;
+}
+
+.groundwork-talk-main {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.groundwork-talk[data-column] {
+  overflow: auto;
+}
+
+.groundwork-talk[data-column] .groundwork-talk-page {
+  flex-direction: column;
+  min-height: 560px;
+}
+
+.groundwork-talk[data-column] .groundwork-talk-main {
+  flex: 3 1 0;
+  min-height: 0;
+}
+
+.groundwork-talk header {
+  align-items: center;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  padding: 12px 18px 8px;
+}
+
+.groundwork-talk header > :first-child {
+  flex: 1 1 300px;
+}
+
+/* A whole line, or the graph would move when the person stops an agent and there is one more count. */
+.groundwork-talk-counts {
+  flex: 1 0 100%;
+  order: 1;
+}
+
+.groundwork-talk-counts > span {
+  white-space: nowrap;
+}
+
+.groundwork-talk h1 {
+  color: var(--jp-ui-font-color0);
+  font-size: var(--jp-ui-font-size3);
+  font-weight: 500;
+  margin: 0 0 2px;
+}
+
+.groundwork-talk-title {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+
+.groundwork-talk h2 {
+  color: var(--jp-ui-font-color0);
+  font-size: var(--jp-ui-font-size2);
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+
+.groundwork-talk h3 {
+  font-size: var(--jp-ui-font-size1);
+  font-weight: 600;
+  margin: 18px 0 6px;
+}
+
+.groundwork-talk p {
+  margin: 0 0 8px;
+}
+
+.groundwork-talk p .groundwork-link,
+.groundwork-talk li .groundwork-link {
+  margin-right: 0;
+}
+
+.groundwork-talk .groundwork-filters {
+  flex: none;
+  gap: 6px 20px;
+  margin: 0;
+  padding: 0 18px 8px;
+}
+
+.groundwork-talk .groundwork-filters > div {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+/* The same width and one line at all times, or the graph would move when the person picks an agent. */
+.groundwork-talk .groundwork-filters > .groundwork-show-only {
+  flex: 1 1 400px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.groundwork-show-only .groundwork-task-option {
+  display: flex;
+  flex: none;
+  gap: 5px;
+}
+
+.groundwork-show-only .groundwork-task-option:has(span) {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.groundwork-show-only .groundwork-task-option > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.groundwork-play {
+  align-items: center;
+  display: flex;
+  font-variant-numeric: tabular-nums;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.groundwork-play > button:first-child {
+  margin-right: 8px;
+}
+
+/* The browser's own colours for this do not follow the theme. */
+.groundwork-talk .jp-mod-styled:disabled {
+  background: var(--jp-layout-color2);
+  color: var(--jp-ui-font-color3);
+}
+
+/* The graph */
+
+.groundwork-graph {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.groundwork-axis {
+  background: var(--jp-layout-color1);
+  cursor: ew-resize;
+  height: 30px;
+  position: sticky;
+  top: 0;
+  touch-action: none;
+  user-select: none;
+  z-index: 3;
+}
+
+.groundwork-axis-tick,
+.groundwork-axis-pause {
+  color: var(--jp-ui-font-color2);
+  font-size: var(--jp-ui-font-size0);
+  position: absolute;
+  top: 3px;
+  white-space: nowrap;
+}
+
+.groundwork-axis-tick {
+  transform: translateX(-50%);
+}
+
+/* A short label is wider than the gap. */
+.groundwork-axis-pause {
+  display: flex;
+  justify-content: center;
+}
+
+.groundwork-axis-pause span {
+  flex: none;
+}
+
+/* The grip of the time that the page shows. */
+.groundwork-axis-time {
+  border-radius: 8px;
+  bottom: 0;
+  cursor: grab;
+  height: 12px;
+  margin-left: -7px;
+  position: absolute;
+  width: 14px;
+}
+
+.groundwork-axis-time::before {
+  background: var(--jp-brand-color1);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  content: '';
+  inset: 1px 1px 0;
+  position: absolute;
+}
+
+.groundwork-axis-time:focus-visible {
+  outline: 2px solid var(--jp-brand-color1);
+  outline-offset: 1px;
+}
+
+.groundwork-graph-body {
+  position: relative;
+}
+
+.groundwork-graph-tick {
+  background: var(--jp-border-color3);
+  height: 100%;
+  position: absolute;
+  top: 0;
+  width: 1px;
+}
+
+.groundwork-graph-pause {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--jp-border-color2) 0 1px,
+    transparent 1px 5px
+  );
+  height: 100%;
+  position: absolute;
+  top: 0;
+}
+
+.groundwork-now {
+  background: var(--jp-brand-color1);
+  height: 100%;
+  left: -0.75px;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  width: 1.5px;
+}
+
+.groundwork-row {
+  align-items: center;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: flex;
+  gap: 4px;
+  left: 0;
+  position: absolute;
+  right: 0;
+  top: 0;
+  transition:
+    transform var(--groundwork-row-time) ease,
+    opacity 0.25s;
+}
+
+.groundwork-row:hover {
+  background: color-mix(in srgb, var(--jp-layout-color2) 60%, transparent);
+}
+
+.groundwork-row[data-picked] {
+  background: color-mix(in srgb, var(--jp-brand-color1) 14%, transparent);
+}
+
+.groundwork-row-name {
+  align-items: center;
+  background: none;
+  border: none;
+  box-sizing: border-box;
+  color: var(--jp-ui-font-color1);
+  cursor: inherit;
+  display: flex;
+  flex: none;
+  font: inherit;
+  gap: 4px;
+  overflow: hidden;
+  padding: 0 0 0 8px;
+  scroll-margin: 40px 0 8px;
+  text-align: left;
+}
+
+.groundwork-row-name:focus-visible {
+  outline: 2px solid var(--jp-brand-color1);
+  outline-offset: -2px;
+}
+
+.groundwork-row-name > :first-child {
+  flex: 0 0 16px;
+  min-width: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.groundwork-row-name > :last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.groundwork-row[data-state='look'] .groundwork-row-name,
+.groundwork-legend b {
+  color: color-mix(
+    in srgb,
+    var(--jp-warn-color0) 80%,
+    var(--jp-ui-font-color0)
+  );
+  font-weight: 600;
+}
+
+.groundwork-row[data-state='checked'] .groundwork-row-name > :first-child {
+  letter-spacing: -3px;
+}
+
+.groundwork-row[data-state='stopped'] .groundwork-row-name {
+  color: var(--jp-ui-font-color2);
+}
+
+/* A name takes the room that its button leaves. */
+.groundwork-row-head {
+  align-items: center;
+  display: flex;
+  flex: none;
+  height: 100%;
+}
+
+.groundwork-row-head > .groundwork-row-name {
+  flex: 1 1 0;
+}
+
+.groundwork-row-head > .groundwork-stop {
+  align-self: stretch;
+  flex: none;
+}
+
+/* On a touch screen, no pointer rests on a row. */
+@media (hover: hover) {
+  .groundwork-row:not(:hover, :focus-within) .groundwork-stop {
+    display: none;
+  }
+}
+
+.groundwork-bar {
+  background: var(--jp-layout-color3);
+  border-radius: 3px;
+  height: 5px;
+  margin-top: -2.5px;
+  position: absolute;
+  top: 50%;
+}
+
+.groundwork-bar::after {
+  background: var(--jp-ui-font-color3);
+  border-radius: 50%;
+  content: '';
+  height: 8px;
+  position: absolute;
+  right: -4px;
+  top: -1.5px;
+  width: 8px;
+}
+
+.groundwork-bar[data-end='open']::after {
+  animation: groundwork-pulse 1s ease-in-out infinite alternate;
+  background: var(--jp-brand-color1);
+}
+
+.groundwork-bar[data-end='stopped']::after {
+  background: var(--jp-ui-font-color2);
+  border-radius: 1px;
+}
+
+.groundwork-bar[data-end='waits'] {
+  background: var(--jp-brand-color2);
+}
+
+.groundwork-bar[data-asked] {
+  animation: groundwork-pulse 1s ease-in-out infinite alternate;
+}
+
+.groundwork-bar[data-end='waits']::after {
+  display: none;
+}
+
+.groundwork-lines {
+  animation: groundwork-appear 0.3s backwards;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+}
+
+/* Without a layer of their own, Chromium draws the lines over themselves while a bar pulses. */
+.groundwork-graph:not([data-many]) .groundwork-lines {
+  will-change: transform;
+}
+
+.groundwork-line {
+  cursor: pointer;
+  opacity: 0.6;
+  pointer-events: auto;
+  transition: opacity 0.25s;
+}
+
+.groundwork-line path {
+  animation: groundwork-draw 0.5s ease-out backwards;
+  fill: none;
+  stroke: var(--groundwork-used);
+  stroke-dasharray: 1;
+  stroke-linecap: round;
+  stroke-width: 1.8;
+}
+
+.groundwork-line circle {
+  animation: groundwork-appear 0.2s 0.4s backwards;
+  fill: var(--groundwork-used);
+}
+
+.groundwork-line .groundwork-line-area {
+  animation: none;
+  pointer-events: stroke;
+  stroke: transparent;
+  stroke-dasharray: none;
+  stroke-width: 12;
+}
+
+.groundwork-line[data-kind='chose differently'] {
+  opacity: 0.95;
+}
+
+.groundwork-line[data-kind='chose differently']
+  path:not(.groundwork-line-area) {
+  stroke: var(--groundwork-other);
+  stroke-width: 2.6;
+}
+
+.groundwork-line[data-kind='chose differently'] circle {
+  fill: var(--groundwork-other);
+}
+
+.groundwork-line[data-kind='does not fit'] path:not(.groundwork-line-area) {
+  stroke: var(--groundwork-against);
+}
+
+.groundwork-line[data-kind='does not fit'] circle {
+  fill: var(--groundwork-against);
+}
+
+.groundwork-line[data-disagrees] path:not(.groundwork-line-area) {
+  animation: groundwork-appear 0.5s backwards;
+  stroke-dasharray: 5 4;
+}
+
+.groundwork-line[data-near] :is(path:not(.groundwork-line-area), circle) {
+  animation: none;
+}
+
+.groundwork-line[data-earlier] {
+  opacity: 0.3;
+}
+
+.groundwork-line:hover,
+.groundwork-line[data-picked] {
+  opacity: 1;
+}
+
+.groundwork-line:hover path:not(.groundwork-line-area),
+.groundwork-line[data-picked] path:not(.groundwork-line-area) {
+  stroke-width: 3;
+}
+
+.groundwork-line .groundwork-line-dot {
+  fill: var(--jp-layout-color1);
+  stroke: var(--groundwork-used);
+  stroke-width: 2;
+}
+
+.groundwork-line[data-kind='chose differently'] .groundwork-line-dot {
+  fill: var(--jp-layout-color1);
+  stroke: var(--groundwork-other);
+}
+
+.groundwork-bubble {
+  cursor: pointer;
+  height: 16px;
+  left: 0;
+  position: absolute;
+  top: 0;
+  transition:
+    transform var(--groundwork-row-time) ease,
+    opacity 0.25s;
+  width: 18px;
+}
+
+.groundwork-bubble path {
+  fill: var(--jp-layout-color1);
+  stroke: var(--groundwork-against);
+  stroke-width: 1.5;
+}
+
+.groundwork-bubble[data-used] path {
+  fill: var(--groundwork-used);
+  stroke: var(--groundwork-used);
+}
+
+.groundwork-bubble[data-own] path {
+  fill: var(--jp-ui-font-color1);
+  stroke: var(--jp-ui-font-color1);
+}
+
+.groundwork-bubble[data-new] path {
+  animation: groundwork-pop 0.45s cubic-bezier(0.3, 1.8, 0.5, 1);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.groundwork-graph-title {
+  align-items: baseline;
+  color: var(--jp-ui-font-color2);
+  display: flex;
+  gap: 6px;
+  left: 0;
+  line-height: 17px;
+  padding: 0 10px;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: 0;
+  transition: transform var(--groundwork-row-time) ease;
+}
+
+.groundwork-graph-title > * {
+  background: color-mix(in srgb, var(--jp-layout-color1) 80%, transparent);
+}
+
+.groundwork-graph-title > span {
+  flex: none;
+}
+
+.groundwork-graph-title strong {
+  color: var(--jp-ui-font-color1);
+  display: -webkit-box;
+  overflow: hidden;
+  pointer-events: auto;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.groundwork-row[data-faded] {
+  opacity: 0.35;
+}
+
+.groundwork-line[data-faded],
+.groundwork-bubble[data-faded] {
+  opacity: 0.13;
+}
+
+/* Hundreds of elements that move at the same time are slow. */
+.groundwork-graph[data-many] * {
+  animation: none;
+  transition: none;
+}
+
+.groundwork-legend {
+  color: var(--jp-ui-font-color2);
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  font-size: var(--jp-ui-font-size0);
+  gap: 4px 18px;
+  padding: 6px 18px 10px;
+}
+
+.groundwork-legend span {
+  align-items: center;
+  display: inline-flex;
+  gap: 6px;
+}
+
+.groundwork-legend .groundwork-bubble {
+  cursor: inherit;
+  position: static;
+}
+
+.groundwork-legend i {
+  border-top: 2px solid var(--groundwork-used);
+  width: 22px;
+}
+
+.groundwork-legend i[data-kind='chose differently'] {
+  border-top: 3px solid var(--groundwork-other);
+}
+
+.groundwork-legend i[data-kind='does not fit'] {
+  border-top-color: var(--groundwork-against);
+}
+
+.groundwork-legend i[data-disagrees] {
+  border-top-style: dashed;
+}
+
+/* The panel */
+
+.groundwork-talk-panel {
+  border-left: 1px solid var(--jp-border-color2);
+  display: flex;
+  flex: 0 0 392px;
+  flex-direction: column;
+  min-height: 0;
+  outline: none;
+}
+
+.groundwork-talk[data-column] .groundwork-talk-panel {
+  border-left: none;
+  border-top: 1px solid var(--jp-border-color2);
+  flex: 2 1 0;
+}
+
+.groundwork-talk-panel > .groundwork-tabs {
+  flex: none;
+  position: static;
+}
+
+.groundwork-talk-back {
+  border-bottom: 1px solid var(--jp-border-color2);
+  flex: none;
+  padding: 7px 16px;
+}
+
+.groundwork-talk-note {
+  flex: none;
+  padding: 0 16px;
+}
+
+.groundwork-talk-note > p {
+  margin: 0;
+}
+
+.groundwork-talk-note > :not(:empty) {
+  margin-top: 10px;
+}
+
+.groundwork-talk-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 14px 16px 18px;
+}
+
+.groundwork-talk-foot {
+  border-top: 1px solid var(--jp-border-color2);
+  flex: none;
+  padding: 10px 16px;
+}
+
+.groundwork-talk-notice {
+  border-left: 3px solid var(--jp-brand-color1);
+  margin: 0 0 14px;
+  padding: 2px 0 2px 10px;
+}
+
+.groundwork-talk-notice[data-look] {
+  border-left-color: var(--jp-warn-color1);
+}
+
+.groundwork-talk-notice p {
+  margin-bottom: 4px;
+}
+
+.groundwork-talk-notice ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.groundwork-talk p.groundwork-talk-state {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.groundwork-most {
+  align-items: center;
+  display: grid;
+  gap: 3px 10px;
+  grid-template-columns: fit-content(160px) 1fr max-content;
+  margin-bottom: 8px;
+}
+
+.groundwork-most .groundwork-link {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.groundwork-most > :nth-child(3n + 2) > span {
+  background: var(--jp-brand-color2);
+  border-radius: 2px;
+  display: block;
+  height: 10px;
+}
+
+.groundwork-most > :nth-child(3n) {
+  font-variant-numeric: tabular-nums;
+}
+
+.groundwork-said {
+  background: color-mix(
+    in srgb,
+    var(--jp-brand-color1) 9%,
+    var(--jp-layout-color1)
+  );
+  border: 1px solid
+    color-mix(in srgb, var(--jp-brand-color1) 28%, var(--jp-layout-color1));
+  border-radius: 8px;
+  margin: 0 0 8px;
+  padding: 7px 10px;
+}
+
+.groundwork-said[data-other] {
+  background: color-mix(
+    in srgb,
+    var(--jp-warn-color1) 11%,
+    var(--jp-layout-color1)
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--jp-warn-color1) 45%,
+    var(--jp-layout-color1)
+  );
+}
+
+.groundwork-said[data-own] {
+  background: var(--jp-layout-color2);
+  border-color: var(--jp-border-color2);
+}
+
+.groundwork-said[data-new] {
+  animation: groundwork-slide 0.35s ease-out;
+}
+
+.groundwork-said-head {
+  align-items: baseline;
+  display: flex;
+  gap: 8px;
+}
+
+.groundwork-said-head .groundwork-link {
+  font-weight: 600;
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.groundwork-said .groundwork-note {
+  color: color-mix(
+    in srgb,
+    var(--jp-ui-font-color2) 80%,
+    var(--jp-ui-font-color0)
+  );
+}
+
+.groundwork-said-head .groundwork-note {
+  flex: none;
+  font-size: var(--jp-ui-font-size0);
+  font-variant-numeric: tabular-nums;
+}
+
+.groundwork-said p {
+  margin: 2px 0 0;
+}
+
+.groundwork-said > .groundwork-note,
+.groundwork-said > .groundwork-link {
+  margin-top: 4px;
+}
+
+.groundwork-said mark {
+  background: color-mix(in srgb, var(--jp-warn-color1) 32%, transparent);
+  color: inherit;
+}
+
+.groundwork-pair {
+  column-gap: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.groundwork-pair > * {
+  min-width: 0;
+}
+
+.groundwork-pair > .groundwork-link {
+  border-top: 2px solid var(--groundwork-used);
+  font-weight: 600;
+  margin-right: 0;
+  padding-top: 4px;
+}
+
+.groundwork-pair[data-other] > .groundwork-link + .groundwork-link {
+  border-top-color: var(--groundwork-other);
+}
+
+/* The name of a choice, above what each agent chose. */
+.groundwork-pair > small {
+  color: var(--jp-ui-font-color2);
+  font-size: var(--jp-ui-font-size0);
+  grid-column: 1 / -1;
+  margin-top: 4px;
+}
+
+.groundwork-pair p {
+  margin: 2px 0 6px;
+}
+
+.groundwork-pair .jp-OutputArea-output,
+.groundwork-pair .jp-OutputArea-child {
+  padding: 0;
+}
+
+.groundwork-pair .jp-OutputPrompt {
+  display: none;
+}
+
+.groundwork-pair img {
+  display: block;
+  height: auto;
+  max-width: 100%;
+}
+
+.groundwork-talk .groundwork-radio small,
+.groundwork-talk-write small {
+  color: var(--jp-ui-font-color2);
+  display: block;
+  font-size: var(--jp-ui-font-size0);
+}
+
+.groundwork-talk-scroll > .groundwork-talk-write:last-child {
+  margin-top: 20px;
+}
+
+.groundwork-talk-write > div {
+  display: flex;
+  gap: 8px;
+}
+
+.groundwork-talk-write input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.groundwork-talk-write small {
+  margin-top: 4px;
+}
+
+@keyframes groundwork-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes groundwork-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes groundwork-pop {
+  from {
+    transform: scale(0);
+  }
+}
+
+@keyframes groundwork-slide {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .groundwork-talk *,
+  .groundwork-talk *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
