@@ -1,0 +1,187 @@
+{
+  "title": "Whybook Groundwork",
+  "description": "Settings for questions to AI agents in notebooks, and for their answers.",
+  "jupyter.lab.toolbars": {
+    "Notebook": [
+      {
+        "name": "ask",
+        "command": "groundwork:ask",
+        "label": "Ask",
+        "rank": 50
+      }
+    ],
+    "Cell": [
+      {
+        "name": "ask-about-cell",
+        "command": "groundwork:ask-about-cell",
+        "rank": 0
+      }
+    ]
+  },
+  "jupyter.lab.menus": {
+    "context": [
+      {
+        "command": "groundwork:ask-about-file",
+        "selector": ".jp-DirListing-item[data-isdir=\"false\"]",
+        "rank": 2
+      },
+      {
+        "command": "groundwork:keep-message",
+        "selector": ".jp-chat-message-container",
+        "rank": 0
+      }
+    ]
+  },
+  "jupyter.lab.shortcuts": [
+    {
+      "command": "groundwork:send",
+      "keys": ["Shift Enter"],
+      "selector": ".jp-Notebook.jp-mod-editMode .groundwork-prompt"
+    },
+    {
+      "command": "groundwork:send",
+      "keys": ["Shift Enter"],
+      "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) .groundwork-prompt:focus"
+    },
+    {
+      "command": "groundwork:send",
+      "keys": ["Accel Enter"],
+      "selector": ".jp-Notebook.jp-mod-editMode .groundwork-prompt"
+    },
+    {
+      "command": "groundwork:send",
+      "keys": ["Accel Enter"],
+      "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) .groundwork-prompt:focus"
+    }
+  ],
+  "type": "object",
+  "properties": {
+    "whenAssuming": {
+      "title": "When an agent has to assume something",
+      "description": "The assumptions are above the result of an answer. You can also choose them before the code runs.",
+      "type": "string",
+      "default": "go on",
+      "oneOf": [
+        {
+          "const": "go on",
+          "title": "Go on and tell me"
+        },
+        {
+          "const": "ask first",
+          "title": "Ask me first, with the usual choice marked"
+        },
+        {
+          "const": "keep closed",
+          "title": "Ask me first, with no choice marked"
+        }
+      ]
+    },
+    "foldCode": {
+      "title": "Fold the code of an answer",
+      "description": "A new answer shows its question, what it assumes and its result. A click on the folded code opens it. Code that fails is not folded.",
+      "type": "boolean",
+      "default": true
+    },
+    "largeSentence": {
+      "title": "Show the answer in large text",
+      "description": "The first line that an answer prints is its answer in one sentence. Without this, it looks like any other output.",
+      "type": "boolean",
+      "default": true
+    },
+    "followAnswers": {
+      "title": "Scroll to a new answer",
+      "description": "The notebook never moves while you type or read. Without this, it only shows a button, \"New answer below\".",
+      "type": "boolean",
+      "default": true
+    },
+    "markRunsAbove": {
+      "title": "Mark an answer when a cell above it ran later",
+      "description": "The answer then has a line with \"Run again\". The line also shows when a cell above ran again without a change.",
+      "type": "boolean",
+      "default": false
+    },
+    "tasksView": {
+      "title": "Tasks of subagents",
+      "description": "How a question looks when an agent splits it into tasks for subagents.",
+      "type": "string",
+      "oneOf": [
+        {
+          "const": "tiles",
+          "title": "Tiles, one for each task"
+        },
+        {
+          "const": "list",
+          "title": "A list, with the finding of each task"
+        }
+      ],
+      "default": "tiles"
+    },
+    "tasksWhere": {
+      "title": "Where subagents work",
+      "description": "Subagents with short tasks can write cells in the notebook that you have open. They use its kernel, but each task has its own variables, and you can run cells in the meantime. This needs a Python kernel.",
+      "type": "string",
+      "oneOf": [
+        {
+          "const": "agent",
+          "title": "The agent decides"
+        },
+        {
+          "const": "cells",
+          "title": "Always in the notebook with the question"
+        },
+        {
+          "const": "notebooks",
+          "title": "Always in a notebook for each task"
+        }
+      ],
+      "default": "agent"
+    },
+    "firstTasks": {
+      "title": "Tasks that subagents do first",
+      "description": "When a question has more than twice this number of tasks, subagents do this many first, and you decide about the others. 0 starts all tasks.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 5
+    },
+    "agentMessages": {
+      "title": "Subagents can write to each other",
+      "description": "You see their messages below the question. Without this, each subagent works on its own.",
+      "type": "boolean",
+      "default": true
+    },
+    "backgroundKernels": {
+      "title": "Tasks that run code at the same time",
+      "description": "The subagents of the other tasks wait. Each task in its own notebook starts a kernel. Tasks in the notebook with the question share its kernel.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64,
+      "default": 4
+    },
+    "tellChanges": {
+      "title": "Tell the agent what you changed",
+      "description": "Your next message to the agent names the assumptions that you changed since the last one. No message goes to the agent for the change alone.",
+      "type": "boolean",
+      "default": true
+    },
+    "contentsMarks": {
+      "title": "Mark questions that need you in the table of contents",
+      "description": "A dot marks a question when the data contradict an assumption, when someone disputes the answer, when it is out of date, or when it waits for your choice.",
+      "type": "boolean",
+      "default": true
+    },
+    "agentsPanel": {
+      "title": "Show agents and answers in the side bar",
+      "description": "One list has every agent of the open notebooks, with its state and its time. The other has the answers in the folder, and which answers each one builds on.",
+      "type": "boolean",
+      "default": true
+    },
+    "launcherTile": {
+      "title": "Show \"Ask about data\" in the launcher",
+      "description": "The tile opens a new notebook with an empty question. It needs Jupyter AI's chat.",
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "additionalProperties": false
+}

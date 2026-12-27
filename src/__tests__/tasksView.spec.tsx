@@ -1,0 +1,766 @@
+import { nullTranslator } from '@jupyterlab/translation';
+import * as React from 'react';
+import { act } from 'react';
+import type { Root } from 'react-dom/client';
+import { createRoot } from 'react-dom/client';
+
+import * as moves from '../moves';
+import type { ITask } from '../tasks';
+import type { ITasksGridProps } from '../tasksView';
+import { TasksGrid, tileWidth } from '../tasksView';
+
+(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+
+const task = (name: string, state: Partial<ITask> = {}): ITask => ({
+  name,
+  notebook: `checks/${name}.ipynb`,
+  state: 'waiting',
+  disputes: [],
+  ...state
+});
+const done = { state: 'done', finding: 'Agrees' } as const;
+
+describe('TasksGrid', () => {
+  let host: HTMLElement;
+  let root: Root;
+
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.append(host);
+    root = createRoot(host);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    host.remove();
+  });
+
+  const draw = (props: Partial<ITasksGridProps>): void => {
+    act(() =>
+      root.render(
+        <TasksGrid
+          tasks={[]}
+          chat={true}
+          split={{ instructions: 'Compare {task}.' }}
+          load={async () => []}
+          onOpen={() => undefined}
+          onShow={() => undefined}
+          onRelease={() => undefined}
+          onDoubleCheck={async () => undefined}
+          onStart={async () => undefined}
+          onStop={() => undefined}
+          onOpenTable={() => undefined}
+          options={[]}
+          messages={[]}
+          onReopen={async () => undefined}
+          onDecide={() => undefined}
+          onUndo={() => undefined}
+          onResolve={() => undefined}
+          silent={[]}
+          rendermime={{} as any}
+          trans={nullTranslator.load('whybook_groundwork')}
+          {...props}
+        />
+      )
+    );
+  };
+
+  const button = (text: string): HTMLButtonElement | undefined =>
+    [...host.querySelectorAll('button')].find(each =>
+      each.textContent!.includes(text)
+    );
+  const type = (field: HTMLInputElement, text: string): void => {
+    const { set } = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      'value'
+    )!;
+    act(() => {
+      set!.call(field, text);
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  };
+  const click = (text: string): Promise<void> =>
+    act(async () => button(text)!.click());
+
+  it('counts what is done and what needs a look', () => {
+    draw({
+      tasks: [task('a', done), task('b', { ...done, look: true }), task('c')]
+    });
+    expect(host.querySelector('[role="status"]')!.textContent).toBe(
+      '2 of 3 tasks done1 needs a look'
+    );
+  });
+
+  it('shows the finding of the task that the person chooses', async () => {
+    draw({ tasks: [task('Chile', done), task('Peru')] });
+    await click('Chile');
+    expect(host.querySelector('.groundwork-detail')!.textContent).toContain(
+      'Chile: Agrees'
+    );
+  });
+
+  it('starts the other tasks with the note of the person', async () => {
+    const onStart = jest.fn(async () => undefined);
+    draw({ tasks: [task('a', done), task('b'), task('c')], limit: 1, onStart });
+    await click('Start the other 2');
+    expect(onStart).toHaveBeenCalledWith('');
+  });
+
+  it('has no button for the other tasks while agents do the first ones', () => {
+    draw({
+      tasks: [task('a', { state: 'working' }), task('b'), task('c')],
+      limit: 1
+    });
+    expect(button('Start the other')).toBeUndefined();
+  });
+
+  it('tells where the request goes without a chat', async () => {
+    draw({ tasks: [task('a', done), task('b')], limit: 1, chat: false });
+    await click('Start the other task');
+    expect(host.textContent).toContain('Paste the request into the chat');
+  });
+
+  it('no longer tells where the request goes once an agent works', async () => {
+    const more = { limit: 1, chat: false };
+    draw({ ...more, tasks: [task('a', done), task('b')] });
+    await click('Start the other task');
+    draw({
+      ...more,
+      tasks: [task('a', done), task('b', { state: 'working' })]
+    });
+    expect(host.textContent).not.toContain('Paste the request into the chat');
+  });
+
+  describe('with the three dots', () => {
+    const tasks = [
+      task('Chile', { ...done, decision: 'agreed' }),
+      task('Peru', done)
+    ];
+
+    const choose = async (words: string): Promise<void> => {
+      act(() => host.querySelector<HTMLElement>('.groundwork-more')!.click());
+      const items = document.querySelectorAll('.groundwork-menu li');
+      const item = [...items].find(each => each.textContent!.includes(words))!;
+      const place = [...items].indexOf(item);
+      await act(async () => {
+        for (const keyCode of [...Array(place + 1).fill(40), 13]) {
+          item
+            .closest('.groundwork-menu')!
+            .dispatchEvent(new KeyboardEvent('keydown', { keyCode }));
+        }
+      });
+    };
+
+    it('has them only once there is a finding', () => {
+      draw({ tasks: [task('Chile'), task('Peru')] });
+      expect(host.querySelector('.groundwork-more')).toBeNull();
+    });
+
+    it('asks for all tasks again, also those that the person agreed with', async () => {
+      const onReopen = jest.fn(async () => undefined);
+      draw({ tasks, onReopen });
+      await choose('Do all 2 tasks again');
+      expect(onReopen).toHaveBeenCalledWith(
+        ['Chile', 'Peru'],
+        'Do this from the beginning, without the earlier finding.',
+        undefined
+      );
+    });
+
+    it('leaves the page where it is when an open finding starts again', async () => {
+      const nextFrame = (): Promise<void> =>
+        act(async () => {
+          await new Promise(resolve => setTimeout(resolve, 50));
+        });
+      const scroll = jest.spyOn(moves, 'scrollToFinding');
+      draw({ tasks });
+      await click('Peru');
+      await nextFrame();
+      const before = scroll.mock.calls.length;
+      draw({ tasks: [task('Chile', done), task('Peru', { before: 'Yes' })] });
+      await nextFrame();
+      const after = scroll.mock.calls.length;
+      scroll.mockRestore();
+      expect([before > 0, after - before]).toEqual([true, 0]);
+    });
+
+    it('tells where the request goes without a chat', async () => {
+      draw({ tasks, chat: false });
+      await choose('Double-check the findings');
+      expect(host.textContent).toContain('Paste the request into the chat');
+    });
+
+    it('no longer tells where the request goes once an agent reads the findings', async () => {
+      draw({ tasks, chat: false });
+      await choose('Double-check the findings');
+      const doubleCheck = { findings: 2, disputed: [] };
+      draw({ tasks, chat: false, doubleCheck });
+      expect(host.textContent).not.toContain('Paste the request');
+    });
+  });
+
+  describe('after an agent double-checked the findings', () => {
+    const disputes = [{ by: 'Codex', text: 'It is 4', resolved: false }];
+    const tasks = [
+      task('Chile', done),
+      task('Peru', { ...done, disputes }),
+      task('Kenya', { ...done, look: true })
+    ];
+    const doubleCheck = { by: 'Codex', findings: 3, disputed: ['Peru'] };
+    const result = (): string | undefined =>
+      host.querySelector('.groundwork-shown')?.textContent?.trim();
+
+    it('counts the findings that do not match', () => {
+      draw({ tasks, doubleCheck });
+      expect(result()).toBe(
+        'Codex double-checked 3 findings. 1 does not match the output of its code. Show it'
+      );
+    });
+
+    it('tells that it found no mistake', () => {
+      draw({ tasks, doubleCheck: { ...doubleCheck, disputed: [] } });
+      expect(result()).toBe(
+        'Codex double-checked 3 findings. It found no mistake.'
+      );
+    });
+
+    it('tells how many findings it did not read', () => {
+      draw({ tasks, doubleCheck: { ...doubleCheck, findings: 2 } });
+      expect(result()).toContain('Codex double-checked 2 of 3 findings.');
+    });
+
+    it('has no result while the agent works', () => {
+      draw({ tasks, doubleCheck: { ...doubleCheck, by: undefined } });
+      expect(result()).toBeUndefined();
+    });
+
+    it('lists only the findings that do not match', async () => {
+      draw({ tasks, doubleCheck });
+      await click('Show it');
+      const tiles = [...host.querySelectorAll('.groundwork-tile-name')];
+      expect(tiles.map(each => each.textContent)).toEqual(['Peru']);
+    });
+
+    it('tells an agent what is wrong with the finding', async () => {
+      const onReopen = jest.fn(async () => undefined);
+      draw({ tasks, onReopen });
+      await click('Peru');
+      await click('Tell an agent to do it again');
+      expect(onReopen).toHaveBeenCalledWith(['Peru'], 'Peru: It is 4', true);
+    });
+
+    it('asks again about a finding that the person agreed with before', async () => {
+      const agreed = { ...done, disputes, decision: 'agreed' as const };
+      draw({ tasks: [task('Peru', agreed), task('Chile', done)] });
+      await click('Peru');
+      expect(button('It is right')).toBeDefined();
+    });
+  });
+
+  it.each([
+    ['agreed', 'You agreed with the earlier finding: Yes'],
+    ['corrected', 'You wrote the earlier finding: Yes']
+  ] as const)(
+    'shows what the person %s until the new finding',
+    async (decision, words) => {
+      const last = { state: 'done' as const, finding: 'Yes', decision };
+      const again = { state: 'working' as const, before: 'Yes', last };
+      draw({ tasks: [task('Peru', again), task('Chile')] });
+      await click('Peru');
+      const { textContent } = host.querySelector('.groundwork-detail')!;
+      expect([textContent, button('Peru')!.title]).toEqual([
+        expect.stringContaining(`An agent is doing it again. ${words}`),
+        `Peru: an agent is working on it. ${words}`
+      ]);
+    }
+  );
+
+  describe('after the person agrees with a finding', () => {
+    const names = ['Chile', 'Peru'];
+    const look = names.map(name => task(name, { ...done, look: true }));
+
+    const agree = async (): Promise<void> => {
+      button('It is right')!.focus();
+      await click('It is right');
+    };
+
+    it('moves the focus to the tile of the task when no other needs a look', async () => {
+      draw({ tasks: [look[0], task('Peru', done)] });
+      await click('Chile');
+      await agree();
+      expect(document.activeElement).toBe(button('Chile'));
+    });
+
+    it('moves the focus to the filter after the last finding of the list', async () => {
+      draw({ tasks: [look[0], task('Peru', done)] });
+      await click('Need a look');
+      await click('Chile');
+      await agree();
+      expect(document.activeElement).toBe(button('Need a look'));
+    });
+
+    it('opens the next finding of the list below its row', async () => {
+      draw({ tasks: look });
+      await click('Need a look');
+      await click('Chile');
+      await agree();
+      const below = button('Peru')!.nextElementSibling!;
+      expect(below.contains(document.activeElement)).toBe(true);
+    });
+  });
+
+  it('gives a task back when its agent stopped', async () => {
+    const onRelease = jest.fn();
+    const working = task('Chile', { state: 'working' });
+    draw({ tasks: [working, task('Peru')], onRelease });
+    await click('Chile');
+    await click('Let another agent take it');
+    expect(onRelease).toHaveBeenCalledWith([working]);
+  });
+
+  describe('with agents that made different choices', () => {
+    const shift = { text: 'Shift all regions', tasks: ['a'] };
+    const drop = { text: 'Leave the rows out', tasks: ['b', 'c'] };
+    const tasks = ['a', 'b', 'c'].map(name => task(name, done));
+
+    it('marks the tasks with another option', async () => {
+      draw({ tasks, options: [shift, drop] });
+      await click('Shift all regions');
+      expect(
+        [...host.querySelectorAll('[data-other]')].map(each => each.textContent)
+      ).toEqual(['✓b', '✓c']);
+    });
+
+    describe('one filter at a time', () => {
+      beforeEach(() => {
+        const look = task('a', { ...done, look: true });
+        draw({ tasks: [look, ...tasks.slice(1)], options: [shift, drop] });
+      });
+
+      it('shows the tiles of all tasks for an option', async () => {
+        await click('Need a look');
+        await click('Leave the rows out');
+        expect(host.querySelectorAll('.groundwork-tile')).toHaveLength(3);
+      });
+
+      it('marks no option after a filter', async () => {
+        await click('Leave the rows out');
+        await click('Need a look');
+        expect(host.querySelectorAll('[data-other]')).toHaveLength(0);
+      });
+    });
+
+    it('asks for one option in the other tasks', async () => {
+      const onReopen = jest.fn(async () => undefined);
+      draw({ tasks, options: [shift, drop], onReopen });
+      await click('Shift all regions');
+      await click('Use this for the other 2 too');
+      expect(onReopen).toHaveBeenCalledWith(
+        ['b', 'c'],
+        'Do this in every task: Shift all regions'
+      );
+    });
+
+    it('leaves the tasks that the person decided on as they are', async () => {
+      const onReopen = jest.fn(async () => undefined);
+      const decided = task('b', { ...done, decision: 'agreed' });
+      draw({
+        tasks: [tasks[0], decided, tasks[2]],
+        options: [shift, drop],
+        onReopen
+      });
+      await click('Shift all regions');
+      const note = host.querySelector('.groundwork-task-options')!.textContent;
+      await click('Use this for the other one too');
+      expect([note, onReopen.mock.calls]).toEqual([
+        expect.stringContaining('1 that you decided on stays as it is.'),
+        [[['c'], 'Do this in every task: Shift all regions']]
+      ]);
+    });
+
+    describe('in two choices', () => {
+      const repair = 'how to repair a year';
+      const scale = 'how to scale the columns';
+      const options = [
+        { ...shift, choice: repair },
+        { ...drop, choice: repair },
+        { choice: scale, text: 'Divide by the spread', tasks: ['a', 'b'] },
+        { choice: scale, text: 'Leave the rows out', tasks: ['c'] }
+      ];
+
+      it('names each choice before its options', () => {
+        draw({ tasks, options });
+        const lists = [...host.querySelectorAll('.groundwork-task-options')];
+        expect(
+          lists.map(each => each.querySelector('span')!.textContent)
+        ).toEqual([
+          'The agents made different choices for "how to repair a year":',
+          'The agents made different choices for "how to scale the columns":'
+        ]);
+      });
+
+      it('tells the agents which choice an option is about', async () => {
+        const onReopen = jest.fn(async () => undefined);
+        draw({ tasks, options, onReopen });
+        await click('Divide by the spread');
+        await click('Use this for the other one too');
+        expect(onReopen).toHaveBeenCalledWith(
+          ['c'],
+          'Do this in every task (how to scale the columns): Divide by the spread'
+        );
+      });
+    });
+  });
+
+  it('shows what the agents told each other', () => {
+    const messages = [{ task: 'Chile', text: 'Check 2015', at: '1' }];
+    draw({ tasks: [task('Chile')], messages });
+    expect(host.querySelector('.groundwork-messages li')!.textContent).toBe(
+      'Chile: Check 2015'
+    );
+  });
+
+  it('shows only the tasks that need a look', async () => {
+    const tasks = [task('Chile', { ...done, look: true }), task('Peru', done)];
+    draw({ tasks });
+    await click('Need a look');
+    const names = [...host.querySelectorAll('.groundwork-tile-name')];
+    expect(names.map(each => each.textContent)).toEqual(['Chile']);
+  });
+
+  describe('with hidden tiles', () => {
+    const chile = task('Chile', { ...done, look: true });
+    const shown = (): string | undefined =>
+      host.querySelector('.groundwork-shown')?.textContent ?? undefined;
+
+    it('counts the tiles that a filter leaves', async () => {
+      draw({ tasks: [chile, task('Peru', done)] });
+      await click('Need a look');
+      expect(shown()).toBe('1 of 2 shown. Show all');
+    });
+
+    it('counts when no tile is left', async () => {
+      draw({ tasks: [chile, task('Peru', done)] });
+      await click('Need a look');
+      draw({ tasks: [task('Chile', done), task('Peru', done)] });
+      expect(shown()).toBe('0 of 2 shown. Show all');
+    });
+
+    it('shows all tiles again', async () => {
+      draw({ tasks: [chile, task('Peru', done)] });
+      await click('Need a look');
+      await click('Show all');
+      expect(host.querySelectorAll('.groundwork-tile')).toHaveLength(2);
+    });
+
+    it('empties the search field', async () => {
+      const tasks = Array.from({ length: 30 }, (_, i) => task(`Region ${i}`));
+      draw({ tasks });
+      const field = host.querySelector<HTMLInputElement>('[type="search"]')!;
+      type(field, 'Region 29');
+      await click('Show all');
+      expect(field.value).toBe('');
+    });
+
+    it('has no count while all tiles are shown', () => {
+      draw({ tasks: [chile, task('Peru', done)] });
+      expect(shown()).toBeUndefined();
+    });
+  });
+
+  it.each<[string, Partial<ITask>]>([
+    ['Need a look', { ...done, look: true }],
+    ['Different assumption', { ...done, assumed_differently: 'another year' }],
+    ['Not checked', done]
+  ])('keeps the filter "%s" until the person ends it', async (name, state) => {
+    const checked = { ...done, decision: 'agreed' } as const;
+    const chile = task('Chile', checked);
+    draw({ tasks: [chile, task('Peru', state)] });
+    await click(name);
+    draw({ tasks: [chile, task('Peru', checked)] });
+    expect(button(name)?.textContent).toBe(`${name} 0`);
+  });
+
+  describe('after the person agreed with a finding', () => {
+    beforeEach(() => {
+      const chile = task('Chile', { ...done, decision: 'agreed' });
+      draw({ tasks: [chile, task('Peru', done), task('Iran')] });
+    });
+
+    it('marks its tile', () => {
+      expect(
+        [...host.querySelectorAll('[data-state="checked"]')].map(
+          each => each.textContent
+        )
+      ).toEqual(['✓✓Chile']);
+    });
+
+    it('can show only the findings that are not checked', async () => {
+      await click('Not checked');
+      expect(
+        [...host.querySelectorAll('.groundwork-tile-name')].map(
+          each => each.textContent
+        )
+      ).toEqual(['Peru']);
+    });
+  });
+
+  it('starts the other tasks while an agent of the first ones is silent', () => {
+    const tasks = [task('a', done), task('b', { state: 'working' }), task('c')];
+    draw({ tasks, limit: 2 });
+    expect(button('Start the other task')).toBeDefined();
+  });
+
+  it('offers the task of a silent agent to another one', async () => {
+    const onRelease = jest.fn();
+    const chile = task('Chile', { state: 'working' });
+    draw({ tasks: [chile], silent: ['Chile'], onRelease });
+    await click('Let another agent take it');
+    expect(onRelease).toHaveBeenCalledWith([chile]);
+  });
+
+  it('restores a finding that the person asked for again', async () => {
+    const onUndo = jest.fn();
+    const chile = task('Chile', { finding: 'Agrees', before: 'Agrees' });
+    draw({ tasks: [chile], onUndo });
+    await click('Chile');
+    await click('Undo');
+    expect(onUndo).toHaveBeenCalledWith(chile);
+  });
+
+  it('sends a message to the agents with Enter', async () => {
+    const onReopen = jest.fn(async () => undefined);
+    const messages = [{ task: 'Chile', text: 'Check 2015', at: '1' }];
+    draw({ tasks: [task('Chile')], messages, onReopen });
+    const field = host.querySelector('.groundwork-messages input')!;
+    type(field as HTMLInputElement, 'Use the median');
+    await act(async () => {
+      const init = { key: 'Enter', bubbles: true };
+      field.dispatchEvent(new KeyboardEvent('keydown', init));
+    });
+    expect(onReopen).toHaveBeenCalledWith([], 'Use the median', true);
+  });
+
+  it('keeps that the person agrees with a finding', async () => {
+    const onDecide = jest.fn();
+    const chile = task('Chile', { ...done, look: true });
+    draw({ tasks: [chile], onDecide });
+    await click('Chile');
+    await click('It is right');
+    expect(onDecide).toHaveBeenCalledWith(chile);
+  });
+
+  it('shows a task that the person opened from another place', async () => {
+    const tasks = [task('Chile', done), task('Peru', done)];
+    draw({ tasks });
+    draw({ tasks, wanted: { name: 'Peru' } });
+    await act(async () => undefined);
+    expect(host.querySelector('.groundwork-detail')!.textContent).toContain(
+      'Peru: Agrees'
+    );
+  });
+
+  it('stops the agents', async () => {
+    const onStop = jest.fn();
+    const tasks = [task('a', done), task('b', { state: 'working' })];
+    draw({ tasks, onStop });
+    await click('Stop, keep the one that is done');
+    expect(onStop).toHaveBeenCalled();
+  });
+
+  it('starts the tasks that wait when no agent works', async () => {
+    const onStart = jest.fn(async () => undefined);
+    draw({ tasks: [task('a', done), task('b'), task('c')], onStart });
+    await click('Start the other 2');
+    expect(onStart).toHaveBeenCalled();
+  });
+
+  it('can stop while the agent in the chat works', () => {
+    draw({ tasks: [task('a', done), task('b')], asked: true });
+    expect(button('Stop, keep the one that is done')).toBeDefined();
+  });
+
+  it('tells how many tasks are not done after the person stopped', () => {
+    draw({ tasks: [task('a'), task('b')], limit: 0, halted: true });
+    expect(host.textContent).toContain('You stopped this. 2 tasks are not');
+  });
+
+  it('counts no silent agent among those that work', () => {
+    const tasks = ['a', 'b'].map(name => task(name, { state: 'working' }));
+    draw({ tasks, silent: ['b'] });
+    expect(host.textContent).toContain('1 agent is working');
+  });
+
+  it('uses the words of the person with Enter', async () => {
+    const onDecide = jest.fn();
+    const chile = task('Chile', done);
+    draw({ tasks: [chile], onDecide });
+    await click('Chile');
+    const field = host.querySelector('.groundwork-decide input')!;
+    type(field as HTMLInputElement, 'No, 4');
+    await act(async () => {
+      const init = { key: 'Enter', bubbles: true };
+      field.dispatchEvent(new KeyboardEvent('keydown', init));
+    });
+    expect(onDecide).toHaveBeenCalledWith(chile, 'No, 4');
+  });
+
+  it('shows that the code of a task gave a different result', async () => {
+    const changed = task('Chile', { ...done, changed: 'ran' });
+    draw({ tasks: [changed] });
+    await click('Chile');
+    expect(host.textContent).toContain(
+      'The code now gives a different result.'
+    );
+  });
+
+  it('shows a dispute of a task, and resolves it', async () => {
+    const onResolve = jest.fn();
+    const dispute = { by: 'Codex', text: 'Wrong rows', resolved: false };
+    const disputes = [dispute];
+    const chile = task('Chile', { ...done, notebook: null, disputes });
+    draw({ tasks: [chile], onResolve });
+    await click('Chile');
+    await click('Resolve');
+    expect(onResolve).toHaveBeenCalledWith(chile, dispute);
+  });
+
+  it('shows the setup and the note that the agents get', () => {
+    const split = { instructions: 'Compare {task}.', setup: 'x = 1' };
+    draw({ split, note: 'Leave 2015 out' });
+    const { textContent } = host.querySelector('.groundwork-instructions')!;
+    expect(textContent).toMatch(/x = 1.*Leave 2015 out/);
+  });
+
+  it('shows the invisible characters of the note as text', () => {
+    const split = { instructions: 'Compare {task}.' };
+    draw({ split, note: `a${String.fromCharCode(0x200b)}b` });
+    const { textContent } = host.querySelector('.groundwork-instructions')!;
+    expect(textContent).toContain('a\\u200bb');
+  });
+
+  it('shows the invisible characters of a message as text', () => {
+    const text = `a${String.fromCharCode(0x200b)}b`;
+    draw({ tasks: [task('Chile')], messages: [{ text, at: '1' }] });
+    expect(host.querySelector('.groundwork-messages li')!.textContent).toBe(
+      'You: a\\u200bb'
+    );
+  });
+
+  describe('with two findings that need a look', () => {
+    const [chile, iran, peru] = ['Chile', 'Iran', 'Peru'].map(name =>
+      task(name, { ...done, look: name !== 'Iran' })
+    );
+    const opened = (): string | undefined =>
+      host.querySelector('.groundwork-tile[aria-pressed="true"]')
+        ?.textContent ?? undefined;
+
+    beforeEach(async () => {
+      draw({ tasks: [chile, iran, peru] });
+      await click('Chile');
+      await click('It is right');
+    });
+
+    it('opens the second one after a decision about the first', () => {
+      expect(opened()).toContain('Peru');
+    });
+
+    it('moves the focus to the finding that it opens', () => {
+      expect(document.activeElement).toBe(
+        host.querySelector('.groundwork-detail')
+      );
+    });
+
+    it('goes back to the first one after "Undo"', async () => {
+      await click('Undo');
+      expect(opened()).toContain('Chile');
+    });
+
+    it('leaves the focus on a tile that the person clicks later', async () => {
+      await click('Chile');
+      button('Peru')!.focus();
+      await click('Peru');
+      expect(document.activeElement).toBe(button('Peru'));
+    });
+  });
+
+  describe('when another finding opens', () => {
+    let animate: jest.SpyInstance;
+
+    beforeEach(async () => {
+      draw({ tasks: [task('Chile', done), task('Peru', done)] });
+      await click('Chile');
+      animate = jest.spyOn(Element.prototype, 'animate');
+    });
+
+    afterEach(() => jest.restoreAllMocks());
+
+    const moved = (): string[] =>
+      animate.mock.contexts.map(each => (each as Element).className);
+
+    it('moves the outline and both findings', async () => {
+      await click('Peru');
+      expect(moved()).toEqual([
+        'groundwork-moving',
+        'groundwork-detail',
+        'groundwork-leaving'
+      ]);
+    });
+
+    it('does not move for a person who prefers reduced motion', async () => {
+      const reduced = { matches: true } as MediaQueryList;
+      jest.spyOn(window, 'matchMedia').mockReturnValue(reduced);
+      await click('Peru');
+      expect(moved()).toEqual([]);
+    });
+
+    it('has one finding after the movement', async () => {
+      await click('Peru');
+      const area = host.querySelector('.groundwork-detail-area')!;
+      expect(area.childElementCount).toBe(1);
+    });
+  });
+
+  describe('with cells in the notebook', () => {
+    const chile = task('Chile', { ...done, notebook: null });
+
+    it('has no notebook to open', async () => {
+      draw({ tasks: [chile], shown: null });
+      await click('Chile');
+      expect(host.textContent).not.toContain('Open its notebook');
+    });
+
+    it('shows the cells of the task that the person chooses', async () => {
+      const onShow = jest.fn();
+      draw({ tasks: [chile], shown: null, onShow });
+      await click('Chile');
+      expect(onShow).toHaveBeenLastCalledWith('Chile');
+    });
+
+    it('counts the hidden cells of a task that waits', () => {
+      const waiting = task('Chile', { state: 'waiting', notebook: null });
+      draw({ tasks: [waiting], shown: null, hiddenCells: 2 });
+      expect(host.textContent).toContain(
+        '2 code cells of the tasks are hidden'
+      );
+    });
+
+    it('shows the cells of all tasks', async () => {
+      const onShow = jest.fn();
+      draw({ tasks: [chile], shown: null, hiddenCells: 1, onShow });
+      await click('Show the cells of all tasks');
+      expect(onShow).toHaveBeenLastCalledWith(true);
+    });
+  });
+});
+
+describe('tileWidth', () => {
+  it('leaves room for the end of names that begin alike', () => {
+    const alike = ['women in class 1', 'women in class 2'];
+    expect(tileWidth(alike)).toBeGreaterThan(tileWidth(['Chile', 'Peru']));
+  });
+
+  it('does not grow for one long name', () => {
+    expect(tileWidth(['Chile', 'Bosnia and Herzegovina'])).toBe(96);
+  });
+});
