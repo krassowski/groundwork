@@ -27,7 +27,6 @@ import {
   isEvidence,
   languageIn,
   newId,
-  noteOnServer,
   noteSent,
   outdated,
   questionRun,
@@ -1244,10 +1243,6 @@ export class Answers {
     const notebook = panel.content.model!.sharedModel;
     if (code.execution_count === null && !answer.record.task) {
       noteSent(notebook, code);
-      // JupyterLab starts a cell only after this call.
-      if (code.executionState === 'running') {
-        noteOnServer(notebook, code);
-      }
     }
   }
 
@@ -1317,9 +1312,7 @@ export class Answers {
         noteSent(sharedModel, code);
       }
       const run = { cell, notebook: model!, notebookConfig, sessionContext };
-      return runToEnd(this._executor, run, () =>
-        noteOnServer(sharedModel, code)
-      );
+      return runToEnd(this._executor, run);
     };
   }
 

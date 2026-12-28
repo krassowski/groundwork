@@ -15,6 +15,11 @@ export type StopReason =
   | 'kernel stopped'
   | 'interrupted';
 
+/** Whether the kernel has lost the code and the variables that it had. */
+export function hasStopped(status: Kernel.Status): boolean {
+  return ['restarting', 'autorestarting', 'dead'].includes(status);
+}
+
 export async function kernelOf(
   context: ISessionContext
 ): Promise<Kernel.IKernelConnection | StopReason> {

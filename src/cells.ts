@@ -123,14 +123,17 @@ function runRecord(cell: ISharedCodeCell): CodeRunRecord {
   return (cell.getMetadata(RUN_KEY) ?? {}) as CodeRunRecord;
 }
 
+/** For a cell whose count was cleared before it ran. */
+export function hasFinished(cell: ISharedCodeCell): boolean {
+  return cell.execution_count !== null && cell.executionState === 'idle';
+}
+
 /** Undefined until the code has run, and while it runs again. */
 export function codeRun(cell: ISharedCodeCell): ICodeRun | undefined {
   const { sent, ...last } = runRecord(cell);
   if (sent) {
-    // The server can end the run after the page has gone.
-    const hasEnded =
-      cell.execution_count !== null && cell.executionState === 'idle';
-    return hasEnded ? { code: sent.code, at: sent.at } : undefined;
+    // The code can finish on the server after the page has gone.
+    return hasFinished(cell) ? { code: sent.code, at: sent.at } : undefined;
   }
   return last.code === undefined ? undefined : (last as ICodeRun);
 }
@@ -159,11 +162,10 @@ function runOf(
   };
 }
 
-/** Whether the server runs the code for a page that can be gone. */
+/** Whether the code runs for a page that can be gone. The file does not keep the state. */
 export function runsOnServer(cell: ISharedCodeCell): boolean {
   return (
-    runRecord(cell).sent?.on_server === true &&
-    cell.executionState === 'running'
+    runRecord(cell).sent !== undefined && cell.executionState === 'running'
   );
 }
 
@@ -667,18 +669,6 @@ export function noteSent(
   }, false);
 }
 
-/** The run of a cell goes on when the page closes. */
-export function noteOnServer(
-  notebook: ISharedNotebook,
-  cell: ISharedCodeCell
-): void {
-  const { sent, ...last } = runRecord(cell);
-  if (sent) {
-    const record = { ...last, sent: { ...sent, on_server: true as const } };
-    notebook.transact(() => setRunRecord(cell, record), false);
-  }
-}
-
 /** Null when the code has changed, so that the option does not apply. */
 export function codeWithOption(
   answer: IAnswer,
@@ -1025,12 +1015,12 @@ export function otherChoices(
   );
 }
 
-/** When the cell ended that waits the longest for another run. */
+/** When the cell finished that waits the longest for another run. */
 function firstRun({ code }: IAnswer): string | undefined {
   return code.flatMap(cell => codeRun(cell)?.at ?? []).sort()[0];
 }
 
-/** When its last cell ended, or when one of its tasks changed. */
+/** When its last cell finished, or when one of its tasks changed. */
 export function lastRun(answer: IAnswer): string | undefined {
   return latest([
     ...answer.code.map(cell => codeRun(cell)?.at),

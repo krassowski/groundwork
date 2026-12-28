@@ -680,7 +680,7 @@ describe('cells', () => {
   describe('codeRun', () => {
     let cell: ISharedCodeCell;
 
-    /** What the server writes at the end of a cell. */
+    /** What the server writes when a cell has finished. */
     const end = (): void => {
       cell.setOutputs([value('42')]);
       cell.executionState = 'idle';

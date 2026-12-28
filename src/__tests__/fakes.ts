@@ -209,6 +209,7 @@ export class FakePanel {
   isDisposed = false;
   node = document.createElement('div');
   pathChanged = new Signal<any, string>(this);
+  statusChanged = new Signal<any, Kernel.Status>(this);
   disposed = new Signal<any, void>(this);
   model = new FakeModel(() => this.notebook);
 
@@ -262,6 +263,7 @@ export class FakePanel {
       ready: Promise.resolve(),
       hasNoKernel: false,
       pendingInput: false,
+      statusChanged: this.statusChanged,
       get session() {
         return session();
       }
@@ -294,13 +296,30 @@ export class FakeExecutor {
   };
 }
 
-/** Lets the server run each cell, which ends when the test calls `end`. */
+/** When the executor of a server package reports that a cell has run. */
+export type Reports =
+  /** jupyter-collaboration returns when the server has the cell. */
+  | 'when the cell has finished, after its reply'
+  /** jupyter-server-documents */
+  | 'when the server has the cell'
+  /** jupyter-server-nbmodel */
+  | 'when the cell has finished, with its reply';
+
+/** Lets the server run each cell, which finishes when the test calls `finish`. */
 export class FakeServerExecutor {
-  constructor(private _outputs: Record<string, IOutput[]> = {}) {}
+  constructor(
+    private _outputs: Record<string, IOutput[]> = {},
+    private _reports: Reports = 'when the cell has finished, after its reply'
+  ) {}
 
   /** The code that the server has. */
   ran: string[] = [];
-  end: () => void = () => undefined;
+  /** The server writes the result of the cell into the notebook. */
+  finish: () => void = () => undefined;
+  /** The reply comes, for an executor that waits until the cell has finished. */
+  reply: () => void = () => undefined;
+  /** The request fails, for an executor that waits until the cell has finished. */
+  fail: () => void = () => undefined;
 
   runCell: INotebookCellExecutor['runCell'] = async ({
     cell,
@@ -309,20 +328,29 @@ export class FakeServerExecutor {
   }) => {
     const code = cell.model.sharedModel as any;
     const source = code.getSource() as string;
+    const outputs = this._outputs[source] ?? [];
+    const success = !outputs.some(({ output_type }) => output_type === 'error');
     this.ran.push(source);
+    onCellExecutionScheduled({ cell });
     code.executionState = 'running';
     code.setOutputs([]);
-    onCellExecutionScheduled({ cell });
-    this.end = () => {
-      const outputs = this._outputs[source] ?? [];
+    this.finish = () => {
       code.setOutputs(outputs);
       code.executionState = 'idle';
       code.execution_count = this.ran.length;
-      const success = !outputs.some(
-        ({ output_type }) => output_type === 'error'
-      );
-      onCellExecuted({ cell, success });
+      if (this._reports === 'when the cell has finished, after its reply') {
+        onCellExecuted({ cell, success });
+      }
     };
+    if (this._reports === 'when the server has the cell') {
+      onCellExecuted({ cell, success: true });
+    } else if (this._reports === 'when the cell has finished, with its reply') {
+      await new Promise<void>((resolve, reject) => {
+        this.reply = resolve;
+        this.fail = () => reject(new Error('Failed to fetch'));
+      });
+      onCellExecuted({ cell, success });
+    }
     return true;
   };
 }

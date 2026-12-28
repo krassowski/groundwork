@@ -27,6 +27,7 @@ import {
 } from '../tasks';
 import type { IAnswerRequest } from '../request';
 import { StuckError } from '../stuck';
+import type { Reports } from './fakes';
 import {
   changeElsewhere,
   contentFor,
@@ -416,11 +417,16 @@ describe('Answers.ran', () => {
   });
 });
 
-describe('Answers whose cells the server runs', () => {
+describe.each<Reports>([
+  'when the cell has finished, after its reply',
+  'when the server has the cell',
+  'when the cell has finished, with its reply'
+])('Answers whose cells the server runs, reported %s,', reports => {
   const printed: IOutput = value('42');
 
   async function written() {
-    const executor = new FakeServerExecutor({ 'median(x)': [printed] });
+    const outputs = { 'median(x)': [printed] };
+    const executor = new FakeServerExecutor(outputs, reports);
     const { answers, kernel, panel } = setup({ executor });
     const cells = ['x = 1', 'median(x)'];
     const request = { question: 'How long?', cells };
@@ -436,7 +442,7 @@ describe('Answers whose cells the server runs', () => {
   /** The page after a reload, when the document stays on the server. */
   async function nextPage() {
     const before = await written();
-    before.executor.end();
+    before.executor.finish();
     await sent();
     const kernel = new FakeKernel();
     kernel.status = 'busy';
@@ -463,9 +469,9 @@ describe('Answers whose cells the server runs', () => {
 
   it('wait for the end of each cell', async () => {
     const { answers, executor, id, panel } = await written();
-    executor.end();
+    executor.finish();
     await sent();
-    executor.end();
+    executor.finish();
     const result = (await answers.wait(panel.path, id, 1000))!;
     expect([executor.ran, result.status]).toEqual([
       ['x = 1', 'median(x)'],

@@ -306,8 +306,6 @@ export interface ICodeRun {
 export interface ISentCode {
   code: string;
   at: string;
-  /** Set when the end of the page does not end the run. */
-  on_server?: true;
 }
 
 /** What a code cell has under `RUN_KEY`. */

@@ -63,7 +63,7 @@ The metadata of the cells holds what is not in the text: when code ran, question
 | Key | What it holds |
 |--|--|
 | `groundwork` | For a question that has no answer yet, its ID and the cell that it is about. For a code cell, the ID of its answer, a hash of the code as the agent wrote it, and `evidence` when the cell checks the assumptions |
-| `groundwork:run` | For a code cell, a hash of the code that gave the output, a hash of the output, and when the code ran. `sent` is the code that a page sent to the kernel, until a page sees its end, with `on_server` when the Jupyter server runs it |
+| `groundwork:run` | For a code cell, a hash of the code that gave the output, a hash of the output, and when the code ran. `sent` is the code that a page sent to the kernel, until a page records that it finished |
 | `groundwork:suggestion` | The code that an agent suggests for this cell, and why |
 | `groundwork:cell_id` | The ID of this cell. When the cell itself has another ID, it is a copy |
 | `groundwork:written` | Hashes of the text as the agent wrote it. They show whether you changed it |
