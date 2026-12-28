@@ -26,6 +26,7 @@ describe('Notebooks', () => {
 
   beforeEach(() => {
     current = { path: null };
+    shown.ready = Promise.resolve();
     openOrReveal = jest.fn(() => closed.panel);
     readFile = jest.fn(async () => closed.notebook);
     background = { use: jest.fn((_, run) => run(closed.panel)) };
@@ -47,6 +48,18 @@ describe('Notebooks', () => {
   it('reads an open notebook as it is now', async () => {
     const { notebook } = await create().read('shown.ipynb');
     expect([notebook, readFile.mock.calls]).toEqual([shown.notebook, []]);
+  });
+
+  it('reads an open notebook once JupyterLab has loaded it', async () => {
+    let load = (): void => undefined;
+    shown.ready = new Promise(resolve => {
+      load = resolve;
+    });
+    const reading = create().read('shown.ipynb');
+    const soon = new Promise(resolve => setTimeout(resolve, 0));
+    expect(await Promise.race([reading, soon])).toBeUndefined();
+    load();
+    expect((await reading).notebook).toBe(shown.notebook);
   });
 
   it('takes the notebook that the person looks at without a name', async () => {

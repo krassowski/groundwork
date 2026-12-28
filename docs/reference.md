@@ -120,6 +120,25 @@ In the chat of the notebook, the message of a question has `groundwork` in its m
 
 To write an answer, the notebook has to be open in JupyterLab in a browser, or the agent has to name its file while JupyterLab is open. When you reload or close the page, the agent waits up to 30 seconds for it. In Jupyter Notebook, only a notebook that a page shows can have a question that is split into tasks.
 
+## Notebooks that the server runs
+
+With [jupyter-server-documents](https://github.com/jupyter-ai-contrib/jupyter-server-documents) or [jupyter-server-nbmodel](https://github.com/datalayer/jupyter-server-nbmodel), the Jupyter server runs the cells, writes their output into the notebook and saves it. Several pages can show the notebook at the same time. Groundwork works with jupyter-server-documents 0.3.3 and jupyter-server-nbmodel 0.2.9. It cannot read the notebooks of jupyter-server-nbmodel 0.3 and 1.0, so install `"jupyter-server-nbmodel<0.3"`.
+
+With both packages:
+
+- When you reload or close the page while the code of an answer runs, the cell that runs goes on, and its output is in the notebook when you come back. The cells below it have not run, because the page sends one cell after another. "Run again" runs them.
+- The output of a task in your notebook goes through the page, so a reload loses it. A task that has its own notebook keeps it.
+- Interrupt the kernel before you restart it. When you restart it while code runs, no cell of the notebook runs after that, until you choose "Close and Shut Down Notebook" in the File menu and open the notebook again.
+
+With jupyter-server-documents:
+
+- When two pages, or a page and a console, use one kernel, only the one that connected last gets its replies. The other page has no completions, the code of an answer does not run there, and the other console runs no code. To use that page or console again, reload the page or open the console again.
+- After you give the notebook another kernel, reload the page. Without that, the first cells do not run.
+- "Run All Cells" goes on after an error. The cells of an answer still stop at it.
+- The kernel of a task that has its own notebook shuts down after a minute without work, even when another page shows that notebook.
+
+With jupyter-server-nbmodel, an answer from the last second before the server stops can be missing in the file.
+
 ## Notebooks from someone else
 
 Groundwork does not run code when you open a notebook, and it does not check the code. Read a notebook that you did not write before you run its cells, choose another option, or let an agent work in it. Some of its code is not in the cells that you see:

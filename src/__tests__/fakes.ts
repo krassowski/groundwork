@@ -214,6 +214,8 @@ export class FakePanel {
   statusChanged = new Signal<any, Kernel.Status>(this);
   disposed = new Signal<any, void>(this);
   model = new FakeModel(() => this.notebook);
+  /** Settles when JupyterLab has loaded the notebook. */
+  ready = Promise.resolve();
 
   get context(): any {
     const path = (): string => this.path;
@@ -224,6 +226,7 @@ export class FakePanel {
       isDisposed: false,
       model: this.model,
       pathChanged: this.pathChanged,
+      ready: this.ready,
       save: () => this.save()
     };
   }

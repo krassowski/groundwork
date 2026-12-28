@@ -48,8 +48,11 @@ export class Notebooks {
   ): Promise<{ notebook: ISharedNotebook; path: string }> {
     const path =
       named ?? (await this.openOrCurrent(undefined)).context.localPath;
-    const model = this.inTab(path)?.content.model;
-    const notebook = model?.sharedModel ?? (await this._options.readFile(path));
+    const panel = this.inTab(path);
+    // After a reload of the page, the notebook is empty at first.
+    await panel?.context.ready;
+    const notebook =
+      panel?.content.model?.sharedModel ?? (await this._options.readFile(path));
     return { notebook, path };
   }
 

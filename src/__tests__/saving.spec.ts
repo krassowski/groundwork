@@ -94,9 +94,9 @@ describe('saveDocument', () => {
       jest.useRealTimers();
     });
 
-    it('leaves the save to the server', async () => {
+    it('leaves the save to the server, which can be slow', async () => {
       const saved = save();
-      await jest.advanceTimersByTimeAsync(1000);
+      await jest.advanceTimersByTimeAsync(10_000);
       context.model.dirty = false;
       context.model.stateChanged.emit();
       await saved;
@@ -105,7 +105,7 @@ describe('saveDocument', () => {
 
     it('saves a document that the server does not save', async () => {
       void save();
-      await jest.advanceTimersByTimeAsync(5000);
+      await jest.advanceTimersByTimeAsync(15_000);
       expect(context.count).toBe(1);
     });
 

@@ -1,6 +1,7 @@
 import type {
   IOutput,
   IMimeBundle,
+  IStream,
   MultilineString
 } from '@jupyterlab/nbformat';
 import {
@@ -16,6 +17,31 @@ const MAX_TEXT = 4000;
 
 function joined(text: MultilineString | undefined): string {
   return Array.isArray(text) ? text.join('') : (text ?? '');
+}
+
+/**
+ * Text printed in a row as one output, as JupyterLab keeps it. With
+ * jupyter-server-documents, one `print` can fill several outputs.
+ * Drop this once it joins them:
+ * https://github.com/jupyter-ai-contrib/jupyter-server-documents/issues/306
+ */
+function withWholeText(outputs: IOutput[]): IOutput[] {
+  const whole: IOutput[] = [];
+  for (const output of outputs) {
+    const last = whole[whole.length - 1];
+    if (
+      last &&
+      isStream(last) &&
+      isStream(output) &&
+      last.name === output.name
+    ) {
+      const text = joined(last.text) + joined(output.text);
+      whole[whole.length - 1] = { ...last, text };
+    } else {
+      whole.push(output);
+    }
+  }
+  return whole;
 }
 
 function imageOf(data: IMimeBundle): string | undefined {
@@ -67,10 +93,10 @@ export function sentenceOf(outputs: IOutput[]): IPrintedSentence | null {
   const index = outputs.findIndex(
     output => isStream(output) && output.name === 'stdout'
   );
-  const output = outputs[index];
-  if (!output || !isStream(output)) {
+  if (index === -1) {
     return null;
   }
+  const [output] = withWholeText(outputs.slice(index)) as IStream[];
   const [line] = withoutColours(joined(output.text)).trim().split('\n');
   const sentence = line.trim();
   // Two spaces in a row align the columns of a table.
@@ -90,7 +116,7 @@ export function textOf(outputs: IOutput[]): string {
 }
 
 export function wholeTextOf(outputs: IOutput[]): string {
-  return outputs
+  return withWholeText(outputs)
     .map(output => {
       if (isStream(output)) {
         return joined(output.text);

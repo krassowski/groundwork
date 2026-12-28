@@ -16,7 +16,19 @@ const error: IOutput = {
   traceback: ['line 1', 'NameError: x']
 };
 
+const printed = (text: string, name = 'stdout'): IOutput =>
+  ({ output_type: 'stream', name, text }) as IOutput;
+
+/** One `print` with jupyter-server-documents. */
+const split = [printed('Half wait'), printed(' '), printed('42 min.\n')];
+
 describe('textOf', () => {
+  it('keeps text on one line that the kernel sent in several messages', () => {
+    expect(textOf([printed('A warning\n', 'stderr'), ...split])).toBe(
+      'A warning\nHalf wait 42 min.'
+    );
+  });
+
   it('joins the printed text and the value', () => {
     expect(
       textOf([
@@ -39,8 +51,12 @@ describe('textOf', () => {
 });
 
 describe('sentenceOf', () => {
-  const printed = (text: string, name = 'stdout'): IOutput =>
-    ({ output_type: 'stream', name, text }) as IOutput;
+  it('reads a sentence that the kernel sent in several messages', () => {
+    expect(sentenceOf([printed('A warning', 'stderr'), ...split])).toEqual({
+      sentence: 'Half wait 42 min.',
+      output: 1
+    });
+  });
 
   it('gives the first of several printed lines', () => {
     const outputs = [printed('Half wait 42 min.\nThe rest wait more.\n')];

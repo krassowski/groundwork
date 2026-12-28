@@ -8,8 +8,11 @@ export type ISavable = Pick<DocumentRegistry.Context, 'isDisposed' | 'save'> & {
   >;
 };
 
-/** In milliseconds. The server waits for a second without a change. */
-const SERVER_SAVE_TIMEOUT = 5000;
+/**
+ * In milliseconds. jupyter-collaboration waits for a second without a change,
+ * and jupyter-server-documents for five times as long as its last save took.
+ */
+const SERVER_SAVE_TIMEOUT = 15_000;
 
 /** The saves of this extension. The promises do not reject. */
 const running = new WeakMap<ISavable, Promise<void>>();
