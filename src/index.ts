@@ -1128,7 +1128,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
         }
       });
     };
-    // JupyterLab interrupts only the main shell.
+    // An interrupt of the kernel stops only the code in its main shell.
     app.commands.commandExecuted.connect((_, { id }) => {
       const panel = tracker.currentWidget;
       if (panel && id === INTERRUPT) {

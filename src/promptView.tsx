@@ -30,6 +30,10 @@ export interface IPromptViewOptions {
   trans: TranslationBundle;
 }
 
+/**
+ * Turns a Markdown cell into a prompt cell. An extension cannot add a type of cell:
+ * https://github.com/jupyterlab/jupyterlab/issues/1937
+ */
 export class PromptView implements IDisposable {
   constructor(
     cell: MarkdownCell,

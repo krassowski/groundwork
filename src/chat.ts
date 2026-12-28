@@ -139,7 +139,8 @@ export class Chats {
 
   /**
    * When one of two views of a chat closes, Jupyter AI 3.3 discards the agents
-   * and their state, which the other view still needs.
+   * and their state, which the other view still needs. Drop this once it keeps them:
+   * https://github.com/jupyter-ai-contrib/jupyter-ai-persona-manager/issues/188
    */
   private _keepSession({ model }: { model: IChatModel }): void {
     model.disposed.connect(() => {
@@ -357,6 +358,8 @@ export class Chats {
     await contents
       .get(path, { content: false })
       .catch(() => contents.save(path, empty));
+    // Only a chat that is shown gets loaded:
+    // https://github.com/jupyterlab/jupyter-chat/issues/45#issuecomment-8163902899
     await this._app.commands.execute(OPEN_COMMAND, chatOf(notebook));
   }
 

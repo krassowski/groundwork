@@ -203,7 +203,8 @@ class Tasks:
         with self._lock:
             if isinstance(vars(Gcf)["figs"], dict):
                 Gcf.figs = FiguresOfThread(Gcf.figs)
-                # All threads share the parser of formulas, and it fails when two of them use it.
+                # All threads share the parser of formulas, and it fails when two of them use it:
+                # https://github.com/matplotlib/matplotlib/issues/32877
                 MathTextParser.parse = one_at_a_time(MathTextParser.parse)
         vars(Gcf)["figs"].figures = collections.OrderedDict()
         return Gcf.figs

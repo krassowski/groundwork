@@ -47,7 +47,10 @@ class QuestionNotes:
             _write(agent.chat, message.id, state="working", at=self._started[key][1])
 
     async def _stop(self, agent: Any, message: Any) -> None:
-        """The person cancelled the question while it waited, but Jupyter AI still gives it to the agent."""
+        """The person cancelled the question while it waited, but Jupyter AI still gives it to the agent:
+
+        https://github.com/jupyter-ai-contrib/jupyter-ai-persona-manager/issues/63
+        """
         await asyncio.sleep(START_TIME)
         if agent.processing_message is message:
             await agent.cancel_response()
