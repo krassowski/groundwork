@@ -25,6 +25,12 @@
   line-height: 1.4;
 }
 
+.jp-RenderedText pre .groundwork-check {
+  font-family: var(--jp-content-font-family);
+  font-size: var(--jp-content-font-size1);
+  line-height: 1.4;
+}
+
 /* JupyterLab breaks a printed line in the middle of a word. */
 .groundwork-code .jp-OutputArea-output pre,
 .groundwork-outputs pre {

@@ -31,7 +31,7 @@ import { isPrompt } from './prompt';
 import { PromptView } from './promptView';
 import type { IViewOptions } from './questionView';
 import { QuestionView } from './questionView';
-import { showSentence } from './sentence';
+import { showChecks, showSentence } from './sentence';
 import { hasSuggestion } from './suggest';
 import { SuggestionView } from './suggestionView';
 
@@ -216,7 +216,7 @@ export class NotebookView implements IDisposable {
         this._views.set(cell, view);
       }
       view.update(answer, answers);
-      this._markSentence(answer, cells);
+      this._markLines(answer, cells);
     }
     const waiting = answers.filter(each => this._needsPerson(each, answers));
     this._options.markTableOfContents(
@@ -300,14 +300,12 @@ export class NotebookView implements IDisposable {
     }
   }
 
-  /** Show the first sentence of an answer larger than other output. */
-  private _markSentence(answer: IAnswer, cells: Map<string, Cell>): void {
+  /** Show the first sentence and the checks of the assumptions in the font of text. */
+  private _markLines(answer: IAnswer, cells: Map<string, Cell>): void {
     const { answers, settings, trans } = this._options;
     const notebook = this._panel.content.model!.sharedModel;
-    if (answers.isRunning(notebook, answer)) {
-      // The cell that prints the answer may not have run yet.
-      return;
-    }
+    // The cell that prints the answer may not have run yet.
+    const isRunning = answers.isRunning(notebook, answer);
     const printed = printedAnswer(answer);
     const before = answers.previousSentence(notebook, answer.id);
     const isNew = before !== undefined && before !== printed?.sentence;
@@ -315,6 +313,9 @@ export class NotebookView implements IDisposable {
       isLarge: settings().largeSentence,
       before: isNew ? trans.__('Before: %1', before) : null
     };
+    const assumed = answer.record.assumes.flatMap(({ options }) =>
+      options.map(({ text }) => text)
+    );
     for (const { id } of answer.code) {
       const cell = cells.get(id);
       if (!(cell instanceof CodeCell)) {
@@ -326,7 +327,11 @@ export class NotebookView implements IDisposable {
       outputs?.forEach((output, i) => {
         const text = output.querySelector('.jp-RenderedText > pre');
         const isAnswer = id === printed?.cell.id && i === printed.output;
-        if (text) {
+        if (!text) {
+          return;
+        }
+        showChecks(text, assumed);
+        if (!isRunning) {
           showSentence(text, isAnswer ? look : null);
         }
       });

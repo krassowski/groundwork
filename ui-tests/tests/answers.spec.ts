@@ -107,6 +107,28 @@ test.describe('An answer in a notebook', () => {
     );
   });
 
+  test('shows the check of an assumption in the font of text', async ({
+    page
+  }) => {
+    await answer(page, REQUEST);
+    const check = page.locator('.groundwork-check');
+    await expect(check).toHaveText(
+      'waits are in minutes: False (2 of 4 waits are below 1)'
+    );
+    const fontOf = (text: Locator): Promise<string> =>
+      text.evaluate(element => getComputedStyle(element).fontFamily);
+    expect(await fontOf(check)).toBe(await fontOf(assumption(page)));
+  });
+
+  test('shows that check in the font of text while the answer runs', async ({
+    page
+  }) => {
+    const cells = ['import time\ntime.sleep(60)\nsum(waits) / len(waits)'];
+    await run(page, 'groundwork:write', { ...REQUEST, cells });
+    await expect(page.getByText('The answer is running.')).toBeVisible();
+    await expect(page.locator('.groundwork-check')).toBeVisible();
+  });
+
   test('counts again when the person runs all cells', async ({ page }) => {
     await answer(page, REQUEST);
     await page.notebook.setCell(0, 'code', 'waits = [120, 30, 0.5]');
