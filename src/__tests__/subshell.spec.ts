@@ -1,50 +1,63 @@
 import './silenceYjsWarning';
 
+import { CodeCell } from '@jupyterlab/cells';
 import { Signal } from '@lumino/signaling';
 
 import type { TaskKernel } from '../subshell';
 import { TaskKernels } from '../subshell';
 
 class FakeConnection {
-  constructor(
-    public supportsSubshells = true,
-    private _main?: FakeConnection
-  ) {}
+  constructor(public supportsSubshells = true) {}
 
-  subshellId: string | null = null;
   statusChanged = new Signal<any, string>(this);
   disposed = new Signal<any, void>(this);
   info = Promise.resolve({});
   open = 0;
   opened = 0;
-  requests: string[] = [];
+  /** The most subshells that the page asked for at the same time. */
+  mostAsked = 0;
+  /** The page gets the outputs and the idle status, but no reply. */
+  isLossy = false;
+  /** What each code prints. */
+  prints: Record<string, string> = {};
+  /** The code that each shell got. The main shell has no ID. */
+  requests: [string | null, string][] = [];
 
   requestCreateSubshell(): object {
     const reply = { content: { subshell_id: `s${++this.opened}` } };
     this.open += 1;
+    this._asked += 1;
+    this.mostAsked = Math.max(this.mostAsked, this._asked);
     const future = { onReply: (_: object): void => undefined };
-    void Promise.resolve().then(() => future.onReply(reply));
+    void Promise.resolve().then(() => {
+      this._asked -= 1;
+      future.onReply(reply);
+    });
     return future;
   }
 
-  requestKernelInfo = async (): Promise<object> => ({});
-
-  requestExecute({ code }: { code: string }): object {
-    this.requests.push(code);
-    return { done: Promise.resolve() };
+  requestDeleteSubshell(): void {
+    this.open -= 1;
   }
 
-  clone(): FakeConnection {
-    const clone = new FakeConnection(true, this);
-    clone.requests = this.requests;
-    return clone;
+  sendShellMessage({ header, content }: any, expectReply: boolean): object {
+    this.requests.push([header.subshell_id, content.code]);
+    const isLost = this.isLossy && expectReply;
+    const future = {
+      onIOPub: (_: object): void => undefined,
+      done: Promise.resolve().then(() => {
+        const text = this.prints[content.code];
+        const stream = { header: { msg_type: 'stream' }, content: { text } };
+        if (text) {
+          future.onIOPub(stream);
+        }
+        return isLost ? new Promise(() => undefined) : undefined;
+      })
+    };
+    return future;
   }
 
-  dispose(): void {
-    if (this.subshellId) {
-      this._main!.open -= 1;
-    }
-  }
+  private _asked = 0;
 }
 
 describe('TaskKernels', () => {
@@ -95,6 +108,56 @@ describe('TaskKernels', () => {
     ends.get('a')!();
     await settle();
     expect([...running]).toEqual(['b', 'c']);
+  });
+
+  // With jupyter-server-documents, only the last connection gets replies.
+  it('sends the code of each task over the connection of the notebook', async () => {
+    const [a, b] = ['a', 'b'].map(id => start(id));
+    await settle();
+    kernel.requests.length = 0;
+    ends.get('a')!();
+    ends.get('b')!();
+    await (await a).runIsolated('x');
+    await (await b).runIsolated('y');
+    expect(kernel.requests.map(([shell]) => shell)).toEqual(['s1', 's2']);
+  });
+
+  // With jupyter-server-documents, a reply can get lost during a request.
+  it('asks for one subshell after another', async () => {
+    ['a', 'b'].forEach(id => void start(id));
+    await settle();
+    expect([kernel.opened, kernel.mostAsked]).toEqual([2, 1]);
+  });
+
+  describe('when replies of the kernel get lost', () => {
+    let task: TaskKernel;
+
+    beforeEach(async () => {
+      kernel.isLossy = true;
+      void kernels.use(kernel as any, 'a', async each => {
+        task = each;
+      });
+      await settle();
+    });
+
+    it('leaves a cell idle and without a count', async () => {
+      jest
+        .spyOn(CodeCell, 'execute')
+        .mockImplementation(async (_, { session }) => {
+          const reply = await session!.kernel!.requestExecute({ code: 'x' })
+            .done;
+          return reply!.content && undefined;
+        });
+      const model = { executionCount: 7, executionState: 'running' };
+      void task.runCell({ model } as any);
+      await settle();
+      expect(model).toEqual({ executionCount: null, executionState: 'idle' });
+    });
+
+    it('is new when the kernel has run no cell', async () => {
+      kernel.prints['print(get_ipython().execution_count)'] = '1\n';
+      expect(await Promise.race([task.isNew(), settle()])).toBe(true);
+    });
   });
 
   it('uses the subshell again after a task ends', async () => {
@@ -179,18 +242,18 @@ describe('TaskKernels', () => {
     kernels.stop(kernel as any, 'q/Chile');
     await settle();
     expect(kernel.requests).toEqual([
-      'get_ipython().groundwork_tasks.stop("q/Chile")'
+      ['s2', 'get_ipython().groundwork_tasks.stop("q/Chile")']
     ]);
   });
 
   it('stops a task in a new subshell while the other shells run code', async () => {
     ['a', 'b'].forEach(id => void start(id));
     await settle();
-    const request = jest.spyOn(kernel, 'requestExecute');
+    kernel.requests.length = 0;
     kernels.stop(kernel as any, 'a');
     await settle();
-    expect([request.mock.calls, kernel.opened, kernel.open]).toEqual([
-      [],
+    expect([kernel.requests[0][0], kernel.opened, kernel.open]).toEqual([
+      's3',
       3,
       2
     ]);

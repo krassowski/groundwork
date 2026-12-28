@@ -1,30 +1,84 @@
 import type { ISessionContext } from '@jupyterlab/apputils';
 import { CodeCell } from '@jupyterlab/cells';
 import type { IOutput } from '@jupyterlab/nbformat';
-import type { Kernel, KernelMessage } from '@jupyterlab/services';
+import type { Kernel } from '@jupyterlab/services';
+import { KernelMessage } from '@jupyterlab/services';
 
+import type { ExecuteFuture } from './kernel';
 import {
   callTasks,
+  hasStopped,
   INSTALL_TASKS,
   outputsOf,
   requestWithoutHistory
 } from './kernel';
+import { textOf } from './outputs';
 
 const SUBSHELL_TIMEOUT = 15_000;
 
-const WAKE_INTERVAL = 1000;
-
 const IDLE_TIMEOUT = 60_000;
+
+/** What JupyterLab reads in the reply to a cell. */
+const NO_REPLY = { content: {}, header: {}, metadata: {} };
+
+/**
+ * A subshell, or the main shell without an ID. Its requests use the connection
+ * of the notebook, as the comms of JupyterLab do, because with
+ * jupyter-server-documents a second connection takes the replies of the first.
+ */
+export class Shell {
+  constructor(
+    private _kernel: Kernel.IKernelConnection,
+    private _id: string | null = null
+  ) {}
+
+  requestExecute: Kernel.IKernelConnection['requestExecute'] = (
+    content,
+    disposeOnDone,
+    metadata
+  ) => {
+    const message =
+      KernelMessage.createMessage<KernelMessage.IExecuteRequestMsg>({
+        msgType: 'execute_request',
+        channel: 'shell',
+        username: this._kernel.username,
+        session: this._kernel.clientId,
+        subshellId: this._id,
+        content,
+        metadata
+      });
+    // Only the main shell drops code, so only its reply tells more than the
+    // idle status. With jupyter-server-documents, a reply can get lost:
+    // https://github.com/jupyter/jupyter_client/pull/1145
+    return this._kernel.sendShellMessage(
+      message,
+      this._id === null,
+      disposeOnDone
+    ) as ExecuteFuture;
+  };
+
+  close(): void {
+    if (this._id && !this._kernel.isDisposed) {
+      this._kernel.requestDeleteSubshell({ subshell_id: this._id });
+    }
+  }
+}
 
 export class TaskKernel {
   constructor(
-    readonly connection: Kernel.IKernelConnection,
+    private _shell: Shell,
     private _id: string,
     private _signal?: AbortSignal
   ) {}
 
   install(): Promise<IOutput[]> {
     return this._send(INSTALL_TASKS);
+  }
+
+  /** Whether no cell of the notebook has run. Works while one runs. */
+  async isNew(): Promise<boolean> {
+    const count = 'print(get_ipython().execution_count)';
+    return textOf(await this._send(count)) === '1';
   }
 
   /** `before` runs when the task has no variables. Returns its outputs. */
@@ -34,21 +88,25 @@ export class TaskKernel {
 
   async runCell(cell: CodeCell): Promise<void> {
     this._signal?.throwIfAborted();
-    const kernel: Pick<Kernel.IKernelConnection, 'requestExecute'> = {
-      requestExecute: ({ code }, _, metadata) =>
-        requestWithoutHistory(
-          {
-            requestExecute: content =>
-              this.connection.requestExecute(content, false, metadata)
-          },
-          callTasks('run', this._id, code),
-          true
-        )
+    const requestExecute: Shell['requestExecute'] = ({ code }, _, metadata) => {
+      const future = requestWithoutHistory(
+        {
+          requestExecute: content =>
+            this._shell.requestExecute(content, false, metadata)
+        },
+        callTasks('run', this._id, code),
+        true
+      );
+      const done = future.done.then(reply => reply ?? NO_REPLY);
+      return Object.defineProperty(future, 'done', { value: done });
     };
-    const context = { session: { kernel } } as unknown as ISessionContext;
+    const context = {
+      session: { kernel: { requestExecute } }
+    } as unknown as ISessionContext;
     await CodeCell.execute(cell, context);
     // The count would be the one of the last cell of the person.
     cell.model.executionCount = null;
+    cell.model.executionState = 'idle';
   }
 
   /** Run code whose changes the task does not keep. */
@@ -58,7 +116,7 @@ export class TaskKernel {
 
   private async _send(code: string): Promise<IOutput[]> {
     this._signal?.throwIfAborted();
-    return outputsOf(requestWithoutHistory(this.connection, code, true));
+    return outputsOf(requestWithoutHistory(this._shell, code, true));
   }
 }
 
@@ -76,12 +134,12 @@ export class TaskKernels {
     const pool =
       this._pools.get(kernel) ?? new SubshellPool(kernel, this._limit);
     this._pools.set(kernel, pool);
-    const connection = await pool.acquire(signal);
+    const shell = await pool.acquire(signal);
     try {
       signal?.throwIfAborted();
-      return await run(new TaskKernel(connection, id, signal));
+      return await run(new TaskKernel(shell, id, signal));
     } finally {
-      pool.release(connection);
+      pool.release(shell);
     }
   }
 
@@ -121,24 +179,24 @@ class SubshellPool {
     return this._used.size > 0;
   }
 
-  get idle(): Kernel.IKernelConnection | undefined {
-    return this._idle[this._idle.length - 1]?.connection;
+  get idle(): Shell | undefined {
+    return this._idle[this._idle.length - 1]?.shell;
   }
 
-  async acquire(signal?: AbortSignal): Promise<Kernel.IKernelConnection> {
+  async acquire(signal?: AbortSignal): Promise<Shell> {
     for (;;) {
       signal?.throwIfAborted();
       const idle = this._idle.pop();
       if (idle) {
-        this._used.add(idle.connection);
-        return idle.connection;
+        this._used.add(idle.shell);
+        return idle.shell;
       }
       await this._kernel.info;
       const limit = this._kernel.supportsSubshells ? this._limit() : 1;
       if (this._used.size + this._opening < Math.max(1, limit)) {
-        const connection = await this._open();
-        if (connection) {
-          return connection;
+        const shell = await this._open();
+        if (shell) {
+          return shell;
         }
       } else {
         await new Promise<void>(resolve => {
@@ -152,25 +210,20 @@ class SubshellPool {
   /** Runs the code even while every shell of the kernel is busy. */
   async send(code: string): Promise<void> {
     const { idle } = this;
-    const connection =
-      idle ??
-      (this._kernel.supportsSubshells
-        ? await openSubshell(this._kernel)
-        : this._kernel);
+    const shell = idle ?? (await openShell(this._kernel));
     try {
-      await requestWithoutHistory(connection, code, true).done;
+      await requestWithoutHistory(shell, code, true).done;
     } finally {
-      if (connection !== idle && connection !== this._kernel) {
-        // The connection deletes its subshell.
-        connection.dispose();
+      if (shell !== idle) {
+        shell.close();
       }
     }
   }
 
-  release(connection: Kernel.IKernelConnection): void {
+  release(shell: Shell): void {
     // The subshell ended with the restart of the kernel.
-    if (this._used.delete(connection)) {
-      const idle = { connection };
+    if (this._used.delete(shell)) {
+      const idle = { shell };
       this._idle.push(idle);
       setTimeout(() => this._close(idle), IDLE_TIMEOUT);
     }
@@ -182,21 +235,23 @@ class SubshellPool {
     this._waiting.splice(0).forEach(wake => wake());
   }
 
-  private async _open(): Promise<Kernel.IKernelConnection | null> {
+  private async _open(): Promise<Shell | null> {
     const restarts = this._restarts;
     this._opening += 1;
     try {
-      const connection = this._kernel.supportsSubshells
-        ? await openSubshell(this._kernel)
-        : this._kernel;
-      this._installed ??= new TaskKernel(connection, '').install();
+      // One after another, because jupyter-server-documents can lose the reply
+      // to a request while it sends the next one. Drop this once it cannot:
+      // https://github.com/jupyter/jupyter_client/pull/1145
+      const opened = this._last.then(() => openShell(this._kernel));
+      this._last = opened.catch(() => undefined);
+      const shell = await opened;
+      this._installed ??= new TaskKernel(shell, '').install();
       await this._installed;
       if (restarts !== this._restarts) {
-        disposeConnection(this._kernel, connection);
         return null;
       }
-      this._used.add(connection);
-      return connection;
+      this._used.add(shell);
+      return shell;
     } catch (reason) {
       this._installed = null;
       this._wake();
@@ -208,19 +263,16 @@ class SubshellPool {
     }
   }
 
-  private _close(idle: { connection: Kernel.IKernelConnection }): void {
+  private _close(idle: { shell: Shell }): void {
     const place = this._idle.indexOf(idle);
     if (place !== -1) {
       this._idle.splice(place, 1);
-      if (idle.connection !== this._kernel) {
-        // The connection deletes its subshell.
-        idle.connection.dispose();
-      }
+      idle.shell.close();
     }
   }
 
   private _onStatus(_: unknown, status: KernelMessage.Status): void {
-    if (['restarting', 'autorestarting', 'dead'].includes(status)) {
+    if (hasStopped(status)) {
       this._reset();
     }
   }
@@ -228,66 +280,36 @@ class SubshellPool {
   /** The subshells end with their kernel. */
   private _reset(): void {
     this._restarts += 1;
-    const known = [
-      ...this._used,
-      ...this._idle.map(({ connection }) => connection)
-    ];
     this._used.clear();
     this._idle = [];
     this._opening = 0;
+    this._last = Promise.resolve();
     this._installed = null;
-    known.forEach(connection => disposeConnection(this._kernel, connection));
     this._wake();
   }
 
-  private _idle: { connection: Kernel.IKernelConnection }[] = [];
+  private _idle: { shell: Shell }[] = [];
+  private _last: Promise<unknown> = Promise.resolve();
   private _installed: Promise<unknown> | null = null;
   /** The number of restarts that this page has seen. */
   private _restarts = 0;
   private _opening = 0;
-  private _used = new Set<Kernel.IKernelConnection>();
+  private _used = new Set<Shell>();
   private _waiting: (() => void)[] = [];
 }
 
-/** Sends no request to the subshell, which no longer exists. */
-function disposeConnection(
-  kernel: Kernel.IKernelConnection,
-  connection: Kernel.IKernelConnection
-): void {
-  if (connection !== kernel) {
-    connection.subshellId = null;
-    connection.dispose();
+/** Opens a new subshell, when the kernel has subshells. */
+async function openShell(kernel: Kernel.IKernelConnection): Promise<Shell> {
+  if (!kernel.supportsSubshells) {
+    return new Shell(kernel);
   }
-}
-
-/** Open a connection whose requests go to a new subshell. */
-async function openSubshell(
-  kernel: Kernel.IKernelConnection
-): Promise<Kernel.IKernelConnection> {
-  const creating = kernel.requestCreateSubshell({});
+  // The idle status after the reply can get lost while the kernel restarts.
   const reply = await withTimeout(
-    // The idle status after the reply can get lost while the kernel restarts.
     new Promise<KernelMessage.ICreateSubshellReplyMsg>(resolve => {
-      creating.onReply = resolve;
+      kernel.requestCreateSubshell({}).onReply = resolve;
     })
   );
-  const connection = kernel.clone({ handleComms: false });
-  // Set before the connection opens, so that its first request has it.
-  connection.subshellId = reply.content.subshell_id ?? null;
-  // ipykernel 7.3 reads the first request of a new connection only when another
-  // request comes: https://github.com/ipython/ipykernel/issues/1554
-  const waking = setInterval(() => {
-    kernel.requestKernelInfo().catch(() => undefined);
-  }, WAKE_INTERVAL);
-  try {
-    await withTimeout(connection.info);
-    return connection;
-  } catch (reason) {
-    disposeConnection(kernel, connection);
-    throw reason;
-  } finally {
-    clearInterval(waking);
-  }
+  return new Shell(kernel, reply.content.subshell_id);
 }
 
 function withTimeout<T>(promise: Promise<T>): Promise<T> {

@@ -1094,7 +1094,7 @@ export class Answers {
     task: TaskKernel
   ): Promise<boolean> {
     // A subshell replies even while a cell of the person runs.
-    if (!(await isNew(task.connection))) {
+    if (!(await task.isNew())) {
       return true;
     }
     const notebook = panel.content.model!.sharedModel;

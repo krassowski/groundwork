@@ -136,7 +136,9 @@ ${code}
 })(globalenv())`;
 }
 
-type ExecuteFuture = ReturnType<Kernel.IKernelConnection['requestExecute']>;
+export type ExecuteFuture = ReturnType<
+  Kernel.IKernelConnection['requestExecute']
+>;
 
 /** The code gets no number, and its error does not stop other cells. */
 export function requestWithoutHistory(

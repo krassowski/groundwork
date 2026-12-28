@@ -8,6 +8,8 @@ import type { Kernel } from '@jupyterlab/services';
 import { Signal } from '@lumino/signaling';
 import * as Y from 'yjs';
 
+import { isNew } from '../kernel';
+
 /** What another person does in a shared notebook while it stays as it is here. */
 export function changeElsewhere(
   notebook: YNotebook,
@@ -172,7 +174,7 @@ export class FakeTasks {
       return this._outputs[code] ?? [];
     };
     return run({
-      connection,
+      isNew: () => isNew(connection),
       prepare: async (_: boolean, before: string[] = []) =>
         before.flatMap(outputsOf),
       runCell: async ({ model }: FakeCell) =>
