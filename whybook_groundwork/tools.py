@@ -138,6 +138,7 @@ class Assumption(BaseModel):
         "Leave out the comparison when the data cannot decide. "
         "The person sees both after the text of the assumption, so do not print that. "
         "A line for another option, a chart or a table can follow. "
+        "Show each table with display(table), and do not print it. "
         "Give its variables names that the notebook does not use yet",
     )
     other_options: list[OtherOption] = Field([], description="The other options for this choice")
@@ -185,6 +186,7 @@ async def answer_in_notebook(
             "Give your variables names that the notebook does not use yet. "
             "Print the answer before anything else, as one sentence with numbers from variables, on its own line. "
             "The person sees this line in large text. More sentences, a chart or a table come after it. "
+            "Show each table with display(table), and do not print it. "
             "Put code that depends on an assumption on its own line",
         ),
     ],
