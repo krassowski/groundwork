@@ -86,7 +86,7 @@ class OtherOption(BaseModel):
     edits: list[Edit] = Field(
         [],
         description="The changes to the cells for this option. Leave them out when this option needs more than edits. "
-        "Change the printed sentence too when it names the first option, such as the word median",
+        "Change the sentence and the labels of a chart too when they name the first option, such as the word median",
     )
 
 
@@ -190,11 +190,12 @@ async def answer_in_notebook(
             "The code runs in the kernel of the notebook, with its variables. "
             "Give your variables names that the notebook does not use yet. "
             "Show the answer before anything else, as one sentence with numbers from variables, "
-            "in Python with display(Markdown(f'...')) from IPython.display. "
+            "in Python with display(Markdown(f'...')) from IPython.display. Show no second sentence. "
             "Then show charts, and tables with display(table). Do not print text or tables. "
             "Beside a chart or a table, the code shows at most one short line that says what it is. "
             "Put a longer explanation, such as the method, into a Markdown cell after the code. "
-            "Leave the results out of it, because its text stays the same when the person picks another option. "
+            "Leave the results and their numbers out of it, "
+            "because its text stays the same when the person picks another option. "
             "Put code that depends on an assumption on its own line",
         ),
     ],
@@ -310,7 +311,10 @@ async def split_question(
         ),
     ],
     tasks: Annotated[
-        list[str], Field(min_length=2, description="The names of the tasks, such as one country each")
+        list[str],
+        Field(
+            min_length=2, description="The names of the tasks as a person writes them, such as Peru or RNA"
+        ),
     ],
     where: Annotated[
         Literal["cells", "notebooks"],
