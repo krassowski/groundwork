@@ -83,6 +83,7 @@ describe('sentenceOf', () => {
 
   it.each([
     ['bold words', '**Half wait 42 min.** The rest wait more.'],
+    ['italics and code', 'Half wait *42* min. The `rest` wait more.'],
     ['a heading', '### Waits\n\nHalf wait 42 min. The rest wait more.']
   ])('reads a sentence from Markdown with %s', (_, markdown) => {
     expect(sentenceOf([shown({ 'text/markdown': markdown })])?.sentence).toBe(

@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 
 import type { IShownFact } from '../cells';
 import type { IAssumptionControlsProps, IOptionChoice } from '../controls';
-import { AssumptionControls } from '../controls';
+import { AssumptionControls, Marked } from '../controls';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -85,6 +85,13 @@ describe('controls', () => {
   const radios = (): HTMLButtonElement[] => [
     ...host.querySelectorAll<HTMLButtonElement>('[role="radio"]')
   ];
+
+  it('shows the marks of Markdown in the text of an agent', () => {
+    act(() => root.render(<Marked text="*TP53* in `rna` is **high** <b>" />));
+    expect(host.innerHTML).toBe(
+      '<em>TP53</em> in <code>rna</code> is <strong>high</strong> &lt;b&gt;'
+    );
+  });
 
   describe('AssumptionControls', () => {
     it('hides the options at first', () => {

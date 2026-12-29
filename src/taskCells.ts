@@ -2,7 +2,7 @@ import type { Cell, MarkdownCell } from '@jupyterlab/cells';
 import type { NotebookPanel } from '@jupyterlab/notebook';
 
 import type { IAnswer } from './cells';
-import { codeToLink, questionRecord, readAnswers } from './cells';
+import { cellsOf, codeToLink, questionRecord, readAnswers } from './cells';
 
 const CLOSED_CLASS = 'groundwork-closed';
 
@@ -69,7 +69,7 @@ function closedCells(panel: NotebookPanel): Map<string, number> {
     const isOpen = open === true || open === answer.record.task!.name;
     if (!isOpen && hasTiles(cells.get(question.cell.id))) {
       const unlinked = codeToLink(model!.sharedModel, answer);
-      for (const { id } of [answer.cell, ...answer.code, ...unlinked]) {
+      for (const { id } of [...cellsOf(answer), ...unlinked]) {
         closed.set(id, question.index);
       }
     }
@@ -107,7 +107,7 @@ export function closedTask(
   }
   const { id } = cell.model;
   const found = tasksHere(panel).find(({ answer }) =>
-    [answer.cell, ...answer.code].some(each => each.id === id)
+    cellsOf(answer).some(each => each.id === id)
   );
   return found?.answer.record.task ?? null;
 }

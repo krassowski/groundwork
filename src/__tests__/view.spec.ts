@@ -372,12 +372,12 @@ describe('NotebookView', () => {
 
     it('takes the choice back with Ctrl+Z before the text is rendered', () => {
       undo();
-      expect(cell.shared.getSource()).toMatch(/^- the \\\*typical\\\* wait/m);
+      expect(cell.shared.getSource()).toMatch(/^- the \*typical\* wait/m);
     });
 
     it('takes the choice back with Z alone', () => {
       undo(false);
-      expect(cell.shared.getSource()).toMatch(/^- the \\\*typical\\\* wait/m);
+      expect(cell.shared.getSource()).toMatch(/^- the \*typical\* wait/m);
     });
 
     it('leaves Z in a text field to the text', async () => {

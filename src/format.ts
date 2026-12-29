@@ -387,13 +387,43 @@ export function plainName(name: string): string {
 
 const LINE_BREAKS = /[\r\n\v\f\x85\p{Zl}\p{Zp}]+/gu;
 
-/** Code between backticks stays code. The text has no comments of its own. */
+/** Code between backticks, bold words and words in italics. */
+const MARKED =
+  /(`[^`]+`|(?<![\w*\\])\*\*[^\s*](?:[^*]*[^\s*])?\*\*(?![\w*])|(?<![\w*\\])\*[^\s*](?:[^*]*[^\s*])?\*(?![\w*]))/;
+
+export interface ITextPiece {
+  /** None for ordinary words. */
+  mark: '`' | '**' | '*' | '';
+  words: string;
+}
+
+export function piecesOfText(text: string): ITextPiece[] {
+  return text.split(MARKED).map((piece, i) => {
+    const mark =
+      i % 2 === 0
+        ? ''
+        : (['`', '**', '*'] as const).find(each => piece.startsWith(each))!;
+    return {
+      mark,
+      words: piece.slice(mark.length, piece.length - mark.length)
+    };
+  });
+}
+
+/** For a place that shows text as it is. */
+export function withoutMarks(text: string): string {
+  return piecesOfText(text)
+    .map(({ words }) => words)
+    .join('');
+}
+
+/** Code, bold words and italics stay. The text has no comments of its own. */
 export function escapeText(text: string): string {
-  return text
-    .replace(LINE_BREAKS, ' ')
-    .replace(/<!--/g, '<! --')
-    .split(/(`[^`]+`)/)
-    .map((piece, i) => (i % 2 === 1 ? piece : escapePiece(piece)))
+  return piecesOfText(text.replace(LINE_BREAKS, ' ').replace(/<!--/g, '<! --'))
+    .map(
+      ({ mark, words }) =>
+        mark + (mark === '`' ? words : escapePiece(words)) + mark
+    )
     .join('');
 }
 
@@ -548,13 +578,39 @@ export function withWords(
   check: string,
   language: string
 ): string {
-  const hasWords = check.toLowerCase().includes(`${text}:`.toLowerCase());
-  const words = text.replace(/[\\']/g, '\\$&');
+  // Printed text has no italics, but backticks still tell code from words.
+  const plain = piecesOfText(text)
+    .map(({ mark, words }) => (mark === '`' ? `\`${words}\`` : words))
+    .join('');
+  const hasWords = [text, plain].some(words =>
+    check.toLowerCase().includes(`${words}:`.toLowerCase())
+  );
+  const words = plain.replace(/[\\']/g, '\\$&');
   const print = {
     python: `print('${words}:', end=' ')`,
     r: `cat('${words}: ')`
   }[language.toLowerCase()];
   return print && !hasWords ? `${print}\n${check}` : check;
+}
+
+/** A cell of an answer. A text alone is code. */
+export type RequestedCell =
+  string | { cell_type: 'code' | 'markdown'; source: string };
+
+function isText(cell: RequestedCell): boolean {
+  return typeof cell !== 'string' && cell.cell_type === 'markdown';
+}
+
+export function sourceOf(cell: RequestedCell): string {
+  return typeof cell === 'string' ? cell : cell.source;
+}
+
+export function codeIn(cells: RequestedCell[]): string[] {
+  return cells.filter(cell => !isText(cell)).map(sourceOf);
+}
+
+export function textIn(cells: RequestedCell[]): string[] {
+  return cells.filter(isText).map(sourceOf);
 }
 
 /** Null unless the cells have the text exactly once. */

@@ -499,7 +499,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
           properties: {
             notebook: NOTEBOOK_ARGUMENT,
             question: { type: 'string' },
-            cells: { type: 'array', items: { type: 'string' } },
+            cells: { type: 'array', items: { type: ['string', 'object'] } },
             assumes: { type: 'array', items: { type: 'object' } },
             builds_on: { type: 'array', items: { type: 'string' } },
             replaces: { type: 'string' },

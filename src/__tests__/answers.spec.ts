@@ -752,6 +752,33 @@ describe('Answers in a new kernel', () => {
   });
 });
 
+describe('Answers.write with a Markdown cell', () => {
+  const text = { cell_type: 'markdown' as const, source: 'The *median*.' };
+
+  it('runs only the code', async () => {
+    const { answers, executor, panel } = setup();
+    const cells = ['wait.median()', text];
+    const id = await answers.write(panel.panel, { question: 'How?', cells });
+    await answers.finished(panel.panel, id);
+    expect(executor.ran).toEqual(['wait.median()']);
+  });
+
+  it('gives its text to an agent that reads the answer', async () => {
+    const { answers, panel } = setup();
+    const cells = ['wait.median()', text];
+    await answers.write(panel.panel, { question: 'How?', cells });
+    const [{ explanations }] = answers.read(panel.notebook, panel.path);
+    expect(explanations).toEqual(['The *median*.']);
+  });
+
+  it('refuses an answer without code', async () => {
+    const { answers, panel } = setup();
+    await expect(
+      answers.write(panel.panel, { question: 'How?', cells: [text] })
+    ).rejects.toThrow('at least one code cell');
+  });
+});
+
 describe('Answers.runAgain', () => {
   it('runs no other answer, even when one set a variable again', async () => {
     const { answers, executor, panel } = setup();

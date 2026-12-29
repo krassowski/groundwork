@@ -637,6 +637,13 @@ async def test_the_icon_goes_to_the_page(browser, tabs):
     assert browser.commands[0][2]["assumes"] == [{"text": "a", "icon": "time", "other_options": []}]
 
 
+async def test_a_markdown_cell_goes_to_the_page(browser, tabs):
+    tabs.report("mine", ["a.ipynb"], "a.ipynb", True)
+    text = {"cell_type": "markdown", "source": "The *median*."}
+    await tools.answer_in_notebook("How many?", ["1", tools.Cell(**text)])
+    assert browser.commands[0][2]["cells"] == ["1", text]
+
+
 def test_an_edit_needs_a_text_to_find():
     with pytest.raises(ValidationError):
         tools.Edit(find="", replace="a")

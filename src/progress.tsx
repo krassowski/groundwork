@@ -153,7 +153,7 @@ function Permission(props: {
   trans: TranslationBundle;
 }): JSX.Element {
   const { agent, permission, replaces, onAnswer, chat, trans } = props;
-  const { cells, input, options, otherOptions, title } = permission;
+  const { cells, input, options, otherOptions, text, title } = permission;
   const isCode = input !== null && !input.startsWith('{');
   return (
     <div className="groundwork-permission" role="alert">
@@ -183,6 +183,12 @@ function Permission(props: {
                 {trans.__('Changes to the code for the other options:')}
               </div>
               <pre>{shownCode(otherOptions.join('\n\n'))}</pre>
+            </>
+          )}
+          {text.length > 0 && (
+            <>
+              <div>{trans.__('Text cells:')}</div>
+              <pre>{shownCode(text.join('\n\n'))}</pre>
             </>
           )}
         </details>

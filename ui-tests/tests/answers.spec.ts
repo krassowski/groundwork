@@ -130,6 +130,14 @@ test.describe('An answer in a notebook', () => {
     await expect(page.getByText('The answer is running.')).toBeVisible();
   });
 
+  test('renders a Markdown cell of the answer', async ({ page }) => {
+    const text = { cell_type: 'markdown', source: 'The *mean* of all waits.' };
+    await answer(page, { ...REQUEST, cells: [...REQUEST.cells, text] });
+    await expect(
+      page.locator('.jp-MarkdownOutput em', { hasText: 'mean' })
+    ).toBeVisible();
+  });
+
   test('counts again when the person runs all cells', async ({ page }) => {
     await answer(page, REQUEST);
     await page.notebook.setCell(0, 'code', 'waits = [120, 30, 0.5]');

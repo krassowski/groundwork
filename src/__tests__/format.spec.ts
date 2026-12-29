@@ -11,6 +11,7 @@ import {
   readQuestionRun,
   shownCode,
   shownText,
+  withoutMarks,
   withWords
 } from '../format';
 
@@ -84,8 +85,31 @@ describe('escapeText', () => {
     expect(escapeText('wait_time_min')).toBe('wait_time_min');
   });
 
-  it('leaves code between backticks', () => {
-    expect(escapeText('`a*b*c`')).toBe('`a*b*c`');
+  it.each(['`a*b*c`', '*TP53* is a gene', 'it is **not** known'])(
+    'leaves the marks of %s',
+    text => {
+      expect(escapeText(text)).toBe(text);
+    }
+  );
+
+  it.each([
+    ['a product', '2*3*4', '2\\*3\\*4'],
+    [
+      'the arguments of a function',
+      '*args and **more',
+      '\\*args and \\*\\*more'
+    ],
+    ['a tag in italics', '*<b>*', '*\\<b>*']
+  ])('escapes %s', (_, text, written) => {
+    expect(escapeText(text)).toBe(written);
+  });
+});
+
+describe('withoutMarks', () => {
+  it('has only the words', () => {
+    expect(withoutMarks('*TP53* in the `rna` layer is **high**')).toBe(
+      'TP53 in the rna layer is high'
+    );
   });
 });
 
@@ -232,6 +256,12 @@ describe('withWords', () => {
   it('prints the words first, on the line of the numbers', () => {
     expect(withWords('waits are in minutes', 'print(ok)', 'python')).toBe(
       "print('waits are in minutes:', end=' ')\nprint(ok)"
+    );
+  });
+
+  it('prints the names of code in backticks, and no other marks', () => {
+    expect(withWords('*Fgf21* in `rna` is low', 'print(ok)', 'python')).toBe(
+      "print('Fgf21 in `rna` is low:', end=' ')\nprint(ok)"
     );
   });
 

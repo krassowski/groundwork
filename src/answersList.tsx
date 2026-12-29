@@ -2,7 +2,7 @@ import { PathExt } from '@jupyterlab/coreutils';
 import type { TranslationBundle } from '@jupyterlab/translation';
 import * as React from 'react';
 
-import { LinkButton } from './controls';
+import { LinkButton, Marked } from './controls';
 import type { Concern, IFolderAnswer } from './folderAnswers';
 import { sharedChoices } from './folderAnswers';
 
@@ -171,7 +171,9 @@ function Choices(
           <div className="groundwork-choice" key={options[0].text}>
             {options.map(option => (
               <div key={option.text}>
-                <span>{option.text}</span>
+                <span>
+                  <Marked text={option.text} />
+                </span>
                 <span className="groundwork-agent-time">
                   {trans._n('%1 answer', '%1 answers', option.keys.length)}
                 </span>

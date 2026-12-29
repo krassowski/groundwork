@@ -284,7 +284,7 @@ describe('a dispute', () => {
 
   it('is a quote below the assumptions', () => {
     expect(disputed.slice(TEXT.length)).toBe(
-      '\n\n> Disputed by Codex: It leaves \\*2015\\* out <!-- dispute open -->'
+      '\n\n> Disputed by Codex: It leaves *2015* out <!-- dispute open -->'
     );
   });
 

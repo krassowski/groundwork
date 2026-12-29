@@ -3,7 +3,14 @@ import type { ISharedNotebook } from '@jupyter/ydoc';
 import { isIconName } from './assumptionIcons';
 import type { IAnswer } from './cells';
 import { readAnswers } from './cells';
-import type { Asked, IAnswerLink, IAssumption, IEdit, IOption } from './format';
+import type {
+  Asked,
+  IAnswerLink,
+  IAssumption,
+  IEdit,
+  IOption,
+  RequestedCell
+} from './format';
 import { applyEdits, backwards, changeOptions, oneLine } from './format';
 
 export interface IRequestedAssumption {
@@ -17,7 +24,7 @@ export interface IRequestedAssumption {
 
 export interface IAnswerRequest {
   question: string;
-  cells: string[];
+  cells: RequestedCell[];
   assumes?: IRequestedAssumption[];
   /** With the path of the notebook when it is another one. */
   builds_on?: string[];

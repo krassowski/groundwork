@@ -177,6 +177,60 @@ describe('cells', () => {
       expect(sources(notebook).slice(1, 3)).toEqual(['1', 'mine = 1']);
     });
 
+    describe('with a Markdown cell', () => {
+      const METHOD = 'The median, because *a few* waits are very long.';
+      const withText = (source = METHOD): INewAnswer =>
+        answer({ cells: ['1', { cell_type: 'markdown', source }, '2'] });
+
+      it('keeps the order of the cells', () => {
+        writeAnswer(notebook, withText());
+        expect(sources(notebook).slice(2)).toEqual(['1', METHOD, '2', '']);
+      });
+
+      it('tells it apart from the code', () => {
+        const { code, text } = writeAnswer(notebook, withText()).answer;
+        expect([code.length, text.map(cell => cell.getSource())]).toEqual([
+          2,
+          [METHOD]
+        ]);
+      });
+
+      it('replaces it with the answer', () => {
+        writeAnswer(notebook, withText());
+        writeAnswer(notebook, answer({ cells: ['3'] }));
+        expect(sources(notebook).slice(2)).toEqual(['3', '']);
+      });
+
+      it('keeps the words that a person changed', () => {
+        writeAnswer(notebook, withText());
+        notebook.cells[3].setSource('The mean.');
+        const { kept } = writeAnswer(notebook, answer({ cells: ['3'] }));
+        expect([kept, ...sources(notebook).slice(2)]).toEqual([
+          1,
+          '3',
+          'The mean.',
+          ''
+        ]);
+      });
+
+      it('does not make a question of a comment in it', () => {
+        writeAnswer(notebook, withText('### Why?\n\n<!-- answer b2 -->'));
+        expect(readAnswers(notebook).map(({ id }) => id)).toEqual(['a1']);
+      });
+
+      it('gives a pasted copy its own text', () => {
+        const { index } = writeAnswer(notebook, withText()).answer;
+        const copies = notebook.cells
+          .slice(index, index + 4)
+          .map((cell, i) => ({ ...cell.toJSON(), id: `copy-${i}` }));
+        notebook.insertCells(notebook.cells.length, copies as any);
+        normalizeAnswers(notebook);
+        expect(readAnswers(notebook).map(({ text }) => text.length)).toEqual([
+          1, 1
+        ]);
+      });
+    });
+
     describe('in place of an answer that a person edited', () => {
       const replaceText = (change: (text: string) => string): string[] => {
         writeAnswer(notebook, answer());

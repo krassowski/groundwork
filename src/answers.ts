@@ -59,6 +59,7 @@ import type {
 } from './format';
 import {
   answerKey,
+  codeIn,
   evidenceOf,
   hasCode,
   hashOf,
@@ -160,6 +161,8 @@ export interface IAnswerSummary {
   }[];
   messages?: Omit<IMessage, 'at'>[];
   options?: ITasksOption[];
+  /** The Markdown cells. */
+  explanations?: string[];
   cells: { evidence?: true; code: string; output: string; error?: string }[];
 }
 
@@ -313,7 +316,7 @@ export class Answers {
     if (question) {
       return this._writeTask(panel, question, request);
     }
-    const assumes = readAssumes(request.cells, request.assumes ?? []);
+    const assumes = readAssumes(codeOf(request), request.assumes ?? []);
     const links = await this.links(panel, request.builds_on);
     normalizeAnswers(notebook);
     const prompt = promptFor(notebook, request.replaces, request.question);
@@ -394,7 +397,7 @@ export class Answers {
     const place = parseTaskId(id)!;
     const setup = setupFor(question, place);
     const assumes = readAssumes(
-      [...(setup ? [setup] : []), ...request.cells],
+      [...(setup ? [setup] : []), ...codeOf(request)],
       request.assumes ?? []
     );
     const old = findAnswer(notebook, id);
@@ -552,6 +555,9 @@ export class Answers {
           ),
           ...(disputes.length > 0 ? { disputes } : {}),
           ...tasksForAgent(answer),
+          ...(answer.text.length > 0
+            ? { explanations: answer.text.map(cell => cell.getSource()) }
+            : {}),
           cells: answer.code.map(cell => ({
             ...markOf(cell),
             code: cell.getSource(),
@@ -1350,6 +1356,15 @@ export namespace Answers {
     loadChat?: (panel: NotebookPanel) => Promise<void>;
     tasks?: Pick<TaskKernels, 'use' | 'stop' | 'forget'>;
   }
+}
+
+/** An answer without code would have no numbers to check. */
+function codeOf({ cells }: IAnswerRequest): string[] {
+  const code = codeIn(cells);
+  if (code.length === 0) {
+    throw new Error('Put at least one code cell into the answer.');
+  }
+  return code;
 }
 
 function checkedIn(

@@ -3,7 +3,7 @@ import type { IRenderMimeRegistry } from '@jupyterlab/rendermime';
 import type { TranslationBundle } from '@jupyterlab/translation';
 import * as React from 'react';
 
-import { LinkButton, Outputs } from './controls';
+import { LinkButton, Marked, Outputs } from './controls';
 import type { IMessage } from './format';
 import { shownCode } from './format';
 import type { IDifference, ILink, Picked } from './messages';
@@ -460,7 +460,7 @@ function Said(props: {
           i % 2 === 1 ? (
             <mark key={i}>{shownCode(part)}</mark>
           ) : (
-            <React.Fragment key={i}>{shownCode(part)}</React.Fragment>
+            <Marked key={i} text={shownCode(part)} />
           )
         )}
       </p>
@@ -1114,7 +1114,9 @@ function Did(props: IPieceProps & { task: ITask }): JSX.Element {
   return images.length > 0 ? (
     <Outputs outputs={images} rendermime={rendermime} />
   ) : (
-    <p className="groundwork-note">{shownCode(finding ?? '')}</p>
+    <p className="groundwork-note">
+      <Marked text={shownCode(finding ?? '')} />
+    </p>
   );
 }
 

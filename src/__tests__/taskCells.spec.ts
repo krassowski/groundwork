@@ -32,7 +32,10 @@ describe('taskCells', () => {
       const place = { question: id, name };
       writeAnswer(fake.notebook, {
         question: name,
-        cells: [`look('${name}')`],
+        cells: [
+          `look('${name}')`,
+          { cell_type: 'markdown', source: `About ${name}` }
+        ],
         record: { id: taskId(place), assumes: [], task: place },
         fold: true,
         index: indexForTask(fake.notebook, question, name)
@@ -57,17 +60,21 @@ describe('taskCells', () => {
       )
     );
     hideOtherTasks(fake.panel);
-    expect(visible()).toHaveLength(6);
+    expect(visible()).toHaveLength(8);
   });
 
   it('shows the cells of one task', () => {
     showTask(fake.panel, id, 'Peru');
-    expect(visible().slice(1, -1)).toEqual(['#### Peru', "look('Peru')"]);
+    expect(visible().slice(1, -1)).toEqual([
+      '#### Peru',
+      "look('Peru')",
+      'About Peru'
+    ]);
   });
 
   it('shows the cells of all tasks', () => {
     showTask(fake.panel, id, true);
-    expect(visible()).toHaveLength(6);
+    expect(visible()).toHaveLength(8);
   });
 
   it('moves the selection from a cell that it hides', () => {

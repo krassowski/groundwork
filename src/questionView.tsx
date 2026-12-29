@@ -40,7 +40,7 @@ import {
 } from './controls';
 import { renderQuestion } from './follow';
 import type { IAnswerLink, IDispute } from './format';
-import { hasCode, taskId, usedOption } from './format';
+import { hasCode, taskId, usedOption, withoutMarks } from './format';
 import { TaskActions } from './taskActions';
 import type { ShownTask } from './taskCells';
 import { cellsOfTasks, shownTask, showTask } from './taskCells';
@@ -941,7 +941,7 @@ export class QuestionView implements IDisposable {
       usedOption(assumption) > 0 ? this._others(answer, index) : [];
     return createPortal(
       <AssumptionControls
-        label={assumption.options[0].text}
+        label={withoutMarks(assumption.options[0].text)}
         icon={assumption.icon}
         options={assumption.options.map((option, i) => ({
           text: option.text,

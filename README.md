@@ -130,7 +130,7 @@ The [reference](docs/reference.md) lists the tools that agents get, and what eac
 
 ## What is in the notebook
 
-An answer is a Markdown cell with the question and the assumptions, and the code cells below it. The other options are in HTML comments, so the notebook is readable without this extension:
+An answer is a Markdown cell with the question and the assumptions, and the cells below it: code, and Markdown cells for longer explanations. The other options are in HTML comments, so the notebook is readable without this extension:
 
 ```markdown
 ### How long do children wait?

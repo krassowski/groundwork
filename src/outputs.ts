@@ -11,6 +11,7 @@ import {
 } from '@jupyterlab/nbformat';
 
 import { withoutColours } from './facts';
+import { withoutMarks } from './format';
 
 const MAX_TEXT = 4000;
 
@@ -110,11 +111,8 @@ function proseOf(output: IOutput): string {
       : '';
   }
   const markdown = isDisplayData(output) ? output.data['text/markdown'] : '';
-  // Without headings and the marks of bold words.
-  return joined(markdown as MultilineString | undefined)
-    .replace(/^#+ .*$/gm, '')
-    .replace(/\*\*|__/g, '')
-    .trim();
+  const text = joined(markdown as MultilineString | undefined);
+  return withoutMarks(text.replace(/^#+ .*$/gm, '')).trim();
 }
 
 /** For an agent, which gets the start of a long output. */

@@ -31,15 +31,15 @@ export function cellTypedIn(panel: NotebookPanel): string | null {
 /** Show the text of a new or changed answer instead of its source. */
 export function renderQuestion(panel: NotebookPanel, id: string): void {
   const answer = findAnswer(panel.content.model!.sharedModel, id);
-  const cell = panel.content.widgets.find(
-    each => each.model.id === answer?.cell.id
-  );
-  if (cell && 'rendered' in cell) {
-    if (cell.rendered) {
-      // JupyterLab renders a change after a second without another one.
-      cell.update();
+  const ids = [answer?.cell, ...(answer?.text ?? [])].map(cell => cell?.id);
+  for (const cell of panel.content.widgets) {
+    if (ids.includes(cell.model.id) && 'rendered' in cell) {
+      if (cell.rendered) {
+        // JupyterLab renders a change after a second without another one.
+        cell.update();
+      }
+      cell.rendered = true;
     }
-    cell.rendered = true;
   }
 }
 

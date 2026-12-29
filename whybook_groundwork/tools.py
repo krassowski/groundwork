@@ -71,6 +71,11 @@ class Edit(BaseModel):
     )
 
 
+class Cell(BaseModel):
+    cell_type: Literal["code", "markdown"]
+    source: str = Field(min_length=1)
+
+
 class OtherOption(BaseModel):
     text: Annotated[str, _at_most(120)] = Field(
         min_length=1,
@@ -178,16 +183,18 @@ async def answer_in_notebook(
         ),
     ],
     cells: Annotated[
-        list[str],
+        list[str | Cell],
         Field(
             min_length=1,
-            description="The code cells of the answer, in order. "
-            "They run in the kernel of the notebook, with its variables. "
+            description="The cells of the answer, in order: code as text, and Markdown cells as objects. "
+            "The code runs in the kernel of the notebook, with its variables. "
             "Give your variables names that the notebook does not use yet. "
-            "Print the answer before anything else, as one sentence with numbers from variables, on its own line. "
-            "More sentences, a chart or a table come after it. "
-            "When words have to stand out, show them in bold or as a short heading, with display(Markdown(text)). "
-            "Show each table with display(table), and do not print it. "
+            "Show the answer before anything else, as one sentence with numbers from variables, "
+            "in Python with display(Markdown(f'...')) from IPython.display. "
+            "Then show charts, and tables with display(table). Do not print text or tables. "
+            "Beside a chart or a table, the code shows at most one short line that says what it is. "
+            "Put a longer explanation, such as the method, into a Markdown cell. "
+            "Leave the results out of it, because its text stays the same when the person picks another option. "
             "Put code that depends on an assumption on its own line",
         ),
     ],
@@ -229,7 +236,9 @@ async def answer_in_notebook(
 ) -> dict[str, Any]:
     """Answer a question about data in a notebook that is open in JupyterLab.
 
-    Writes the question, what the answer assumes, and code cells that run. Returns their output and errors.
+    Writes the question, what the answer assumes, and cells whose code runs. Returns their output and errors.
+    All text is Markdown. Write names from the code in backticks, such as `rna`, and other words as in a paper:
+    RNA, and *TP53* for a gene.
     """
     if task is None and replaces and "/" in replaces:
         task = replaces
@@ -237,7 +246,7 @@ async def answer_in_notebook(
     is_new = None if task else await _create(notebook)
     request = {
         "question": question,
-        "cells": cells,
+        "cells": [cell if isinstance(cell, str) else cell.model_dump() for cell in cells],
         "assumes": [each.model_dump(exclude_none=True) for each in assumes],
         "builds_on": [await _full_link(link) for link in builds_on],
         "agent": _agent_name(),

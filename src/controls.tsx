@@ -11,7 +11,7 @@ import type { IconName } from './assumptionIcons';
 import { ASSUMPTION_ICONS, iconLabels } from './assumptionIcons';
 import type { IShownFact } from './cells';
 import type { IEdit } from './format';
-import { shownCode } from './format';
+import { piecesOfText, shownCode } from './format';
 import type { StopReason } from './kernel';
 import { watchSentences } from './sentence';
 
@@ -302,7 +302,7 @@ function OptionList(props: IAssumptionControlsProps): JSX.Element {
                 onClick={() => index !== used && onTake(index)}
                 {...NO_SHORTCUTS}
               >
-                {option.text}
+                <Marked text={option.text} />
               </button>
               {index !== used && option.blocked !== null && (
                 <span className="groundwork-note">{option.blocked}</span>
@@ -343,7 +343,7 @@ function OptionWithoutCode(
   const [copied, setCopied] = React.useState(false);
   return (
     <span className="groundwork-option groundwork-no-code">
-      {option.text}
+      <Marked text={option.text} />
       <span className="groundwork-note">
         {trans.__('This option needs new code.')}{' '}
         <LinkButton
@@ -416,6 +416,19 @@ function Changes(props: { edits: IEdit[] }): JSX.Element {
         </pre>
       ))}
     </span>
+  );
+}
+
+/** Text of an agent with its code, bold words and italics. */
+export function Marked({ text }: { text: string }): JSX.Element {
+  const elements = { '`': 'code', '**': 'strong', '*': 'em' } as const;
+  return (
+    <>
+      {piecesOfText(text).map(({ mark, words }, i) => {
+        const Element = mark ? elements[mark] : React.Fragment;
+        return <Element key={i}>{words}</Element>;
+      })}
+    </>
   );
 }
 

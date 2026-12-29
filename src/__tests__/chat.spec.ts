@@ -828,7 +828,7 @@ describe('Chats', () => {
     await send('q1');
     start('q1');
     const rawInput = {
-      cells: ['1 + 1'],
+      cells: ['1 + 1', { cell_type: 'markdown', source: 'The *median*.' }],
       assumes: [
         {
           text: 'a',
@@ -846,6 +846,7 @@ describe('Chats', () => {
       permission: {
         title: 'answer_in_notebook',
         cells: ['min(x)', '1 + 1'],
+        text: ['The *median*.'],
         otherOptions: ['b:\n- x\n+ y'],
         input: null,
         options: [{ id: 'allow', name: 'Allow' }],

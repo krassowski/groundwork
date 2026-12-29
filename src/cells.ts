@@ -22,7 +22,8 @@ import type {
   IPrompt,
   IQuestionRecord,
   IQuestionRun,
-  ISentCode
+  ISentCode,
+  RequestedCell
 } from './format';
 import {
   applyEdits,
@@ -39,6 +40,8 @@ import {
   questionMetadata,
   readQuestionRun,
   RUN_KEY,
+  sourceOf,
+  textIn,
   usedOption
 } from './format';
 import type { IFact } from './facts';
@@ -71,7 +74,7 @@ export interface INewAnswer {
   setup?: string;
   /** The code that checks the assumptions. */
   evidence?: string;
-  cells: string[];
+  cells: RequestedCell[];
   record: IQuestionRecord;
   fold: boolean;
   /** Without it, the answer goes below the last cell. */
@@ -85,6 +88,8 @@ export interface IAnswer {
   cell: ISharedMarkdownCell;
   index: number;
   code: ISharedCodeCell[];
+  /** The Markdown cells with explanations. */
+  text: ISharedMarkdownCell[];
   lines: IAssumptionLine[];
   /** Only set when the cells of the tasks are in the notebook. */
   tasks?: IAnswer[];
@@ -173,6 +178,17 @@ export function isAnswerCode(cell: ISharedCell): boolean {
   return cell.cell_type === 'code' && codeRecord(cell)?.answer_to !== undefined;
 }
 
+function isAnswerText(cell: ISharedCell): boolean {
+  return (
+    cell.cell_type === 'markdown' && codeRecord(cell)?.answer_to !== undefined
+  );
+}
+
+/** The question, the code and the explanations. */
+export function cellsOf({ cell, code, text }: IAnswer): ISharedCell[] {
+  return [cell, ...code, ...text];
+}
+
 export function isEvidence(cell: ISharedCell): boolean {
   return isAnswerCode(cell) && codeRecord(cell)!.evidence === true;
 }
@@ -201,18 +217,22 @@ export function readAnswers(notebook: ISharedNotebook): IAnswer[] {
         cell: cell as ISharedMarkdownCell,
         index,
         code: [],
+        text: [],
         lines: record.prompt
           ? []
           : readAssumptions(source).map(({ line }) => line)
       };
       answers.push(current);
     } else if (
-      // Code that was copied below another question belongs to no answer.
+      // A cell that was copied below another question belongs to no answer.
       current &&
-      isAnswerCode(cell) &&
-      codeRecord(cell)!.answer_to === current.id
+      codeRecord(cell)?.answer_to === current.id
     ) {
-      current.code.push(cell as ISharedCodeCell);
+      if (isAnswerCode(cell)) {
+        current.code.push(cell as ISharedCodeCell);
+      } else if (isAnswerText(cell)) {
+        current.text.push(cell as ISharedMarkdownCell);
+      }
     }
   });
   return answers.map(answer => {
@@ -280,7 +300,7 @@ export function normalizeAnswers(
   notebook.transact(() => {
     /** The new ID of each copied question, for the copies of its tasks. */
     const copied = new Map<string, string>();
-    for (const { id: before, record, cell, code } of copies) {
+    for (const { id: before, record, cell, code, text } of copies) {
       const { task } = record;
       const question = task && copied.get(task.question);
       // A task that is copied without its question becomes an ordinary answer.
@@ -291,7 +311,7 @@ export function normalizeAnswers(
       } else {
         splice(cell, [spliceId(cell.getSource(), id)]);
       }
-      code.forEach(each =>
+      [...code, ...text].forEach(each =>
         setCodeRecord(each, { ...codeRecord(each)!, answer_to: id })
       );
     }
@@ -476,12 +496,26 @@ export function writeAnswer(
       ...(answer.fold ? { jupyter: { source_hidden: true } } : {})
     }
   });
+  const textCell = (source: string): SharedCell.Cell => ({
+    cell_type: 'markdown',
+    source,
+    metadata: {
+      [METADATA_KEY]: { answer_to: record.id, written: hashOf(source) }
+    }
+  });
+  const writtenCell = (requested: RequestedCell): SharedCell.Cell => {
+    const [text] = textIn([requested]);
+    return text === undefined
+      ? codeCell(sourceOf(requested))
+      : // A comment can make the text a question.
+        textCell(text.replace(/<!--/g, '<! --'));
+  };
   const { setup, evidence } = answer;
   const cells: SharedCell.Cell[] = [
     { id: cell, cell_type: 'markdown' },
     ...(setup ? [codeCell(setup)] : []),
     ...(evidence ? [codeCell(evidence, { evidence: true })] : []),
-    ...answer.cells.map(source => codeCell(source))
+    ...answer.cells.map(each => writtenCell(each))
   ];
   let kept = 0;
   const old = findAnswer(notebook, record.id);
@@ -521,22 +555,25 @@ export function writeAnswer(
   };
 }
 
-export function isEdited(cell: ISharedCodeCell): boolean {
+export function isEdited(cell: ISharedCell): boolean {
   const written = codeRecord(cell)?.written;
   return written !== undefined && written !== hashOf(cell.getSource());
 }
 
-/** Keeps the code that a person changed, except the code of a task. */
+/** Keeps the cells that a person changed, except those of a task. */
 function removeAnswer(notebook: ISharedNotebook, answer: IAnswer): number {
-  const isOfPerson = (cell: ISharedCodeCell): boolean =>
+  const isOfPerson = (cell: ISharedCell): boolean =>
     codeRecord(cell)?.written === undefined || isEdited(cell);
-  const kept = answer.record.task ? [] : answer.code.filter(isOfPerson);
-  for (const cell of [...answer.code].reverse()) {
+  const own = [...answer.code, ...answer.text];
+  const kept = answer.record.task ? [] : own.filter(isOfPerson);
+  const placeOf = (cell: ISharedCell): number => notebook.cells.indexOf(cell);
+  // From the end, because the places change after the transaction.
+  for (const cell of own.sort((a, b) => placeOf(b) - placeOf(a))) {
     if (kept.includes(cell)) {
       cell.deleteMetadata(METADATA_KEY);
       cell.deleteMetadata(WHYBOOK_KEY);
     } else {
-      notebook.deleteCell(notebook.cells.indexOf(cell));
+      notebook.deleteCell(placeOf(cell));
     }
   }
   notebook.deleteCell(answer.index);

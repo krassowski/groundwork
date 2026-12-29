@@ -3,9 +3,9 @@ import type { IRenderMimeRegistry } from '@jupyterlab/rendermime';
 import type { TranslationBundle } from '@jupyterlab/translation';
 import * as React from 'react';
 
-import { LinkButton, Outputs } from './controls';
+import { LinkButton, Marked, Outputs } from './controls';
 import type { IDispute, IMessage, ISplit, ITasksOption } from './format';
-import { shownCode } from './format';
+import { shownCode, withoutMarks } from './format';
 import { duration } from './agents';
 import { agentsIcon } from './icons';
 import type { ILink, Picked } from './messages';
@@ -475,7 +475,7 @@ export function TasksGrid(props: ITasksGridProps): JSX.Element {
                     : undefined
                 }
                 data-linked={linked.get(each.name)}
-                title={`${each.name}: ${about}`}
+                title={withoutMarks(`${each.name}: ${about}`)}
                 aria-label={`${each.name}: ${words[state]}`}
                 aria-pressed={each.name === chosen}
                 onClick={() => choose(each.name === chosen ? null : each.name)}
@@ -484,7 +484,9 @@ export function TasksGrid(props: ITasksGridProps): JSX.Element {
                 <span aria-hidden="true">{SYMBOLS[state]}</span>
                 <span className="groundwork-tile-name">{each.name}</span>
                 {asList && (
-                  <span className="groundwork-tile-finding">{about}</span>
+                  <span className="groundwork-tile-finding">
+                    <Marked text={about} />
+                  </span>
                 )}
               </button>
               {asList && each === task && (
@@ -682,7 +684,7 @@ function Choice(
           onClick={() => onChoose(each === option ? null : keyOf(each))}
           data-lm-suppress-shortcuts="true"
         >
-          {each.text} <strong>{each.tasks.length}</strong>
+          <Marked text={each.text} /> <strong>{each.tasks.length}</strong>
         </button>
       ))}
       {option && others.length > 0 && (
@@ -1127,18 +1129,20 @@ function TaskDetail(props: ITaskDetailProps): JSX.Element {
       style={{ minHeight: height }}
       tabIndex={-1}
       role="group"
-      aria-label={`${task.name}: ${task.finding ?? ''}`}
+      aria-label={withoutMarks(`${task.name}: ${task.finding ?? ''}`)}
       data-lm-suppress-shortcuts="true"
     >
       {!isInList && (
         <div>
           <strong>{task.name}</strong>
-          {isDone && `: ${task.finding}`}
+          {isDone && <Marked text={`: ${task.finding}`} />}
         </div>
       )}
       {task.disputes.map(dispute => (
         <div className="groundwork-note groundwork-look" key={dispute.text}>
-          {trans.__('Disputed by %1: %2', dispute.by, dispute.text)}{' '}
+          <Marked
+            text={trans.__('Disputed by %1: %2', dispute.by, dispute.text)}
+          />{' '}
           {task.notebook === null && (
             <LinkButton onClick={() => props.onResolve(task, dispute)}>
               {trans.__('Resolve')}

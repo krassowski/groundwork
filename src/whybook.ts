@@ -1,7 +1,7 @@
 import type { ISharedNotebook } from '@jupyter/ydoc';
 
 import type { IAnswer } from './cells';
-import { findAnswer, questionRun, setRun } from './cells';
+import { cellsOf, findAnswer, questionRun, setRun } from './cells';
 
 export interface IReviewerQuestion {
   id: string;
@@ -22,7 +22,7 @@ export function reviewerQuestions(
 ): IReviewerQuestion[] {
   const metadata = notebook.getMetadata('whybook') as unknown as
     IWhybookMetadata | undefined;
-  const cells = [answer.cell.id, ...answer.code.map(cell => cell.id)];
+  const cells = cellsOf(answer).map(cell => cell.id);
   const dismissed = questionRun(answer).dismissed_questions ?? [];
   return (metadata?.checkup?.review?.questions ?? []).filter(
     ({ id, cell }) =>

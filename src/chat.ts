@@ -11,7 +11,8 @@ import type { ISignal } from '@lumino/signaling';
 import { Signal } from '@lumino/signaling';
 import type { IToolCallsMetadata } from 'jupyter-chat-components';
 
-import { evidenceOf } from './format';
+import type { RequestedCell } from './format';
+import { codeIn, evidenceOf, textIn } from './format';
 
 const OPEN_COMMAND = 'jupyterlab-chat:openWithMessage';
 
@@ -30,6 +31,8 @@ export interface IPermission {
   title: string;
   /** The code cells of an answer. Null for any other tool. */
   cells: string[] | null;
+  /** The Markdown cells of the answer. */
+  text: string[];
   /** The code that runs when the person chooses another option. */
   otherOptions: string[];
   /** The input of any other tool, as text. */
@@ -738,7 +741,7 @@ interface IOptionInput {
 
 /** The answer tool has cells, and other tools can have code. */
 interface IToolInput {
-  cells?: unknown[];
+  cells?: RequestedCell[];
   assumes?: {
     evidence?: unknown;
     other_options?: IOptionInput[];
@@ -789,10 +792,12 @@ function pendingPermission(room: IRoom, agent: string): IPermission | null {
       const input = (call.rawInput ?? {}) as IToolInput;
       const isAnswer = Array.isArray(input.cells);
       const assumes = isAnswer ? (input.assumes ?? []) : [];
-      const cells = [evidenceOf(assumes) ?? [], input.cells ?? []].flat();
+      const requested = isAnswer ? input.cells! : [];
+      const cells = [evidenceOf(assumes) ?? [], codeIn(requested)].flat();
       return {
         title: call.title ?? '',
         cells: isAnswer ? cells.map(String) : null,
+        text: textIn(requested).map(String),
         otherOptions: assumes.flatMap(each =>
           (each.other_options ?? []).flatMap(codeOfOption)
         ),

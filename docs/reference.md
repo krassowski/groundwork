@@ -16,11 +16,11 @@ This page has the details behind the [README](../README.md), for people who writ
 | `suggest_change` | Suggests other code for a cell, which you accept or reject |
 | `try_code` | Runs code without writing it in the notebook. In Python and R, it works on copies of your variables |
 
-The tools work in Python, R and other kernels. Subagents can work in the notebook with the question only with a Python kernel. While you type in the notebook, a new answer does not move the page.
+All text of an agent can have `code`, **bold words** and *italics* in Markdown. The tools work in Python, R and other kernels. Subagents can work in the notebook with the question only with a Python kernel. While you type in the notebook, a new answer does not move the page.
 
 ## Comments in an answer
 
-An answer is a Markdown cell with the question and the assumptions, and the code cells below it. The README has [an example](../README.md#what-is-in-the-notebook). HTML comments in the Markdown hold the rest:
+An answer is a Markdown cell with the question and the assumptions, and the cells below it: code, and Markdown cells for longer explanations. The README has [an example](../README.md#what-is-in-the-notebook). HTML comments in the Markdown hold the rest:
 
 | Comment | What it holds |
 |--|--|
@@ -62,7 +62,7 @@ The metadata of the cells holds what is not in the text: when code ran, question
 
 | Key | What it holds |
 |--|--|
-| `groundwork` | For a question that has no answer yet, its ID and the cell that it is about. For a code cell, the ID of its answer, a hash of the code as the agent wrote it, and `evidence` when the cell checks the assumptions |
+| `groundwork` | For a question that has no answer yet, its ID and the cell that it is about. For a cell below it, the ID of its answer, a hash of the code or text as the agent wrote it, and `evidence` when the cell checks the assumptions |
 | `groundwork:run` | For a code cell, a hash of the code that gave the output, a hash of the output, and when the code ran. `sent` is the code that a page sent to the kernel, until a page records that it finished |
 | `groundwork:suggestion` | The code that an agent suggests for this cell, and why |
 | `groundwork:cell_id` | The ID of this cell. When the cell itself has another ID, it is a copy |

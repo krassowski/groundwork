@@ -9,6 +9,7 @@ import { UUID } from '@lumino/coreutils';
 
 import type { IAnswer } from './cells';
 import {
+  cellsOf,
   endOf,
   findAnswer,
   lastRun,
@@ -236,10 +237,7 @@ export function writeSplit(
     if (replaced) {
       const old = findingsCell(notebook, replaced.id);
       const cells = [
-        ...taskAnswers(notebook, replaced.id).flatMap(each => [
-          each.cell,
-          ...each.code
-        ]),
+        ...taskAnswers(notebook, replaced.id).flatMap(cellsOf),
         ...(old ? [old] : [])
       ];
       // `notebook.cells` stays the same until the end of the transaction.
@@ -332,7 +330,7 @@ export function indexForTask(
   const above = taskAnswers(notebook, question.id).filter(({ record }) =>
     before.has(record.task!.name)
   );
-  const cells = above.flatMap(({ cell, code }) => [cell, ...code]);
+  const cells = above.flatMap(cellsOf);
   const last = Math.max(...cells.map(cell => notebook.cells.indexOf(cell)));
   return Math.max(question.index, last) + 1;
 }

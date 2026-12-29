@@ -5,6 +5,7 @@ import { UUID } from '@lumino/coreutils';
 import type { IFailure } from './answers';
 import type { IAnswer } from './cells';
 import {
+  cellsOf,
   endOf,
   findAnswer,
   hashesOf,
@@ -67,7 +68,7 @@ export function placeBelow(notebook: ISharedNotebook, index: number): number {
 }
 
 function lastCellOf(notebook: ISharedNotebook, answer: IAnswer): number {
-  const own = new Set(answer.code.map(cell => cell.id));
+  const own = new Set(cellsOf(answer).map(cell => cell.id));
   let last = answer.index;
   for (let i = answer.index + 1; i < notebook.cells.length; i++) {
     const cell = notebook.cells[i];
