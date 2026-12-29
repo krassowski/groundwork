@@ -37,6 +37,7 @@
 
 .jp-RenderedMarkdown .groundwork-before {
   display: block;
+  font-weight: normal;
 }
 
 .groundwork-old-outputs {
