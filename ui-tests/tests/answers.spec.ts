@@ -562,6 +562,21 @@ test.describe('A split question', () => {
   });
 });
 
+test('All tasks of a question with many tasks start by default', async ({
+  page,
+  tmpPath
+}) => {
+  await newNotebook(page, tmpPath);
+  const split = await run(page, 'groundwork:split', {
+    question: 'Which numbers are odd?',
+    instructions: 'Look at the number.',
+    tasks: Array.from({ length: 12 }, (_, i) => `${i + 1}`),
+    folder: 'numbers'
+  });
+  expect(split.tasks).toBe(12);
+  expect(split.first_tasks).toBeUndefined();
+});
+
 test.describe('A split question with its tasks as cells', () => {
   let ids: string[];
 
@@ -1043,7 +1058,7 @@ test('Each setting has a control @smoke', async ({ page }) => {
   const form = page.locator('.jp-SettingsForm');
   await expect(form.getByRole('combobox')).toHaveCount(3);
   await expect(form.getByRole('checkbox')).toHaveCount(8);
-  await expect(form.getByRole('spinbutton')).toHaveCount(2);
+  await expect(form.getByRole('spinbutton')).toHaveCount(3);
 });
 
 test('Code that an agent tries does not change the data', async ({

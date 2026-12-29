@@ -61,7 +61,9 @@ Your agent can split a question into tasks, such as one for each country, and st
 
 *83 subagents (Haiku 5.5) compared the GDP data of the same study with the World Bank's, one country each. An orange tile is a reason to look, and the data can still be right.*
 
-- Each subagent uses your plan or credit. With more than 10 tasks, the first 5 run, and the others wait for you.
+- Each subagent uses your plan or credit. All tasks start by default, but you can check a few findings first. Two settings in Settings → Settings Editor → Whybook Groundwork control this:
+  - "Number of tasks to do first" is not limited by default (value 0). With 5, a question with more than 10 tasks starts with 5 of them.
+  - "Seconds before the other tasks start" is how long you have to pause the others after these findings. The default is 30. With 0, they wait until you start them.<br><img src="https://raw.githubusercontent.com/krassowski/groundwork/main/docs/images/first-tasks.png" width="560" alt="5 of 83 tasks are done. The line below says that the other 78 tasks start in 24 s, with the buttons Start now and Pause.">
 - The findings that need a look come first. Click a tile to see a finding with its code and chart, then agree with it, correct it, or have it done again.
 - The menu above the tiles can ask one agent to check every finding against the output of its code.
 - "Stop all agents" keeps the findings that are done. You can start the other tasks later.
@@ -203,21 +205,7 @@ Only code cells have an output today, and "Run All Cells" sends their text to th
 
 ## Development
 
-```bash
-pip install -e ".[dev,test]"
-jlpm build
-jlpm test
-pytest
-```
-
-The browser tests are in `ui-tests/`:
-
-```bash
-cd ui-tests
-jlpm install
-jlpm playwright install chromium --only-shell
-jlpm test
-```
+[CONTRIBUTING.md](https://github.com/krassowski/groundwork/blob/main/.github/CONTRIBUTING.md) says how to set up a checkout, run the tests and propose a change.
 
 ## License
 

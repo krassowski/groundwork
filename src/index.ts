@@ -27,6 +27,7 @@ import { UUID } from '@lumino/coreutils';
 import { Signal } from '@lumino/signaling';
 
 import type { Answers, ICodeResult } from './answers';
+import type { AutoStart } from './autoStart';
 import type { BackgroundNotebooks } from './background';
 import type { Coordinator, IFinding, INewMessage } from './coordinator';
 import { TableOfContentsMarks } from './tableOfContents';
@@ -89,6 +90,7 @@ const NAMED_TASKS = {
 
 export interface ILoaded {
   answers: Answers;
+  autoStart: AutoStart;
   background: BackgroundNotebooks;
   coordinator: Coordinator;
   prompts: Prompts;
@@ -152,7 +154,8 @@ const plugin: JupyterFrontEndPlugin<void> = {
       followAnswers: true,
       tasksView: 'tiles',
       tasksWhere: 'agent',
-      firstTasks: 5,
+      firstTasks: 0,
+      startOthersAfter: 30,
       agentMessages: true,
       backgroundKernels: 4,
       agentsPanel: true,
@@ -198,6 +201,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
     const load = (): Promise<ILoaded> =>
       (loaded ??= Promise.all([
         import('./answers'),
+        import('./autoStart'),
         import('./background'),
         import('./coordinator'),
         import('./prompts'),
@@ -206,6 +210,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
       ]).then(
         ([
           { Answers },
+          { AutoStart },
           { BackgroundNotebooks },
           { Coordinator },
           { Prompts },
@@ -268,6 +273,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
           });
           return {
             answers,
+            autoStart: new AutoStart(() => settings.startOthersAfter),
             background,
             coordinator: new Coordinator({
               contents,
@@ -1002,7 +1008,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
         return undefined;
       }
       ready = modules;
-      const { answers, background, coordinator, prompts } = modules;
+      const { answers, autoStart, background, coordinator, prompts } = modules;
       const runTask = async (
         from: NotebookPanel,
         question: string,
@@ -1020,6 +1026,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
       };
       const options: IViewOptions = {
         answers,
+        autoStart,
         openLink: (from, link) => void openLink(from, link),
         copy: async text => Clipboard.copyToSystem(text),
         loadTask: (from, task) => coordinator.outputs(from, task),

@@ -4,6 +4,7 @@ import type { TranslationBundle } from '@jupyterlab/translation';
 import * as React from 'react';
 
 import { LinkButton, Marked, Outputs } from './controls';
+import { Countdown, pauseOnUse } from './countdown';
 import type { IDispute, IMessage, ISplit, ITasksOption } from './format';
 import { shownCode, withoutMarks } from './format';
 import { duration } from './agents';
@@ -55,6 +56,13 @@ export interface ITasksGridProps {
   /** How many tasks agents can take. By default, all of them. */
   limit?: number;
   halted?: boolean;
+  /** When the tasks that wait start, in milliseconds. Null without a countdown. */
+  startsAt?: number | null;
+  /** The length of the countdown in seconds. With 0, the tasks wait for the person. */
+  startsAfter?: number;
+  /** Whether the other tasks started after the countdown. */
+  hasStarted?: boolean;
+  onPause: () => void;
   asked?: boolean;
   /** In its instructions and setup, `{task}` stands for the name of a task. */
   split: Pick<ISplit, 'instructions' | 'setup'>;
@@ -359,7 +367,7 @@ export function TasksGrid(props: ITasksGridProps): JSX.Element {
   );
   const words = stateWords(trans);
   return (
-    <div className="groundwork-tasks">
+    <div className="groundwork-tasks" {...pauseOnUse(props.onPause)}>
       <div className="groundwork-summary-line">
         <Summary tasks={tasks} onRelease={props.onRelease} trans={trans} />
         <LinkButton onClick={() => props.onShowMessages()}>
@@ -917,12 +925,23 @@ function Corrections(
 function WorkControls(props: ITasksGridProps): JSX.Element | null {
   const { tasks, limit, chat, onStart, onStop, onOpenTable, trans } = props;
   const { halted, doubleCheck, onReopen, onDoubleCheck } = props;
+  const { startsAt = null, startsAfter = 0, hasStarted, onPause } = props;
   const [note, setNote] = React.useState('');
   const [message, setMessage] = React.useState<string | null>(null);
   const waiting = tasks.filter(task => task.state === 'waiting').length;
   const working = tasks.filter(task => task.state === 'working').length;
   const done = tasks.filter(task => task.state === 'done').length;
-  const canStart = canStartOthers(props);
+  const isCounting = startsAt !== null;
+  const canStart = canStartOthers(props) && !isCounting;
+  const field = React.useRef<HTMLInputElement>(null);
+  const [takesFocus, setTakesFocus] = React.useState(false);
+  React.useEffect(() => {
+    // The button that had the focus is gone.
+    if (takesFocus && canStart) {
+      field.current!.focus({ preventScroll: true });
+      setTakesFocus(false);
+    }
+  }, [takesFocus, canStart]);
   React.useEffect(() => {
     if (working > 0 || waiting === 0) {
       setMessage(null);
@@ -983,19 +1002,49 @@ function WorkControls(props: ITasksGridProps): JSX.Element | null {
           {haltedWords(tasks.length - done, trans)}
         </span>
       )}
-      {waiting > 0 && limit !== undefined && !halted && !canStart && (
+      {isCounting && (
+        <Countdown
+          at={startsAt}
+          waiting={waiting}
+          onStart={() => void start()}
+          onPause={() => {
+            onPause();
+            setTakesFocus(true);
+          }}
+          trans={trans}
+        />
+      )}
+      {waiting > 0 &&
+        limit !== undefined &&
+        !halted &&
+        !canStart &&
+        !isCounting && (
+          <span className="groundwork-note">
+            {chat && startsAfter > 0
+              ? trans._n(
+                  'The other %2 tasks start %3 s after the first finding. You can pause them then.',
+                  'The other %2 tasks start %3 s after the first %1 findings. You can pause them then.',
+                  limit,
+                  tasks.length - limit,
+                  startsAfter
+                )
+              : trans._n(
+                  'You see the first finding before the other %2 tasks start.',
+                  'You see the first %1 findings before the other %2 tasks start.',
+                  limit,
+                  tasks.length - limit
+                )}
+          </span>
+        )}
+      {hasStarted && waiting + working > 0 && !halted && (
         <span className="groundwork-note">
-          {trans._n(
-            'You see the first finding before the other %2 tasks start.',
-            'You see the first %1 findings before the other %2 tasks start.',
-            limit,
-            tasks.length - limit
-          )}
+          {trans.__('You did not pause, so the other tasks started.')}
         </span>
       )}
       {canStart && (
         <div className="groundwork-work-form">
           <input
+            ref={field}
             type="text"
             className="jp-mod-styled"
             value={note}
@@ -1030,7 +1079,7 @@ function WorkControls(props: ITasksGridProps): JSX.Element | null {
           {table}
         </div>
       )}
-      {waiting + working > 0 && !canStart && (
+      {waiting + working > 0 && !canStart && !isCounting && (
         <LinkButton onClick={onStop}>
           {done > 0
             ? trans._n(

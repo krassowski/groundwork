@@ -10,6 +10,7 @@ export interface ISettings {
   tasksView: 'tiles' | 'list';
   tasksWhere: TasksWhereSetting;
   firstTasks: number;
+  startOthersAfter: number;
   agentMessages: boolean;
   backgroundKernels: number;
   agentsPanel: boolean;

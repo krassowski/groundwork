@@ -12,6 +12,7 @@ import { Signal } from '@lumino/signaling';
 import { act } from 'react';
 
 import { Answers } from '../answers';
+import { AutoStart } from '../autoStart';
 import type { IAnswer } from '../cells';
 import { addDispute, findAnswer, readAnswers, writeUndecided } from '../cells';
 import type { ITaskState } from '../format';
@@ -221,6 +222,7 @@ describe('NotebookView', () => {
       viewed = shown as any;
       view = new NotebookView(viewed, {
         answers,
+        autoStart: new AutoStart(() => 0),
         openLink: () => undefined,
         showMessages: () => undefined,
         copy: async () => undefined,

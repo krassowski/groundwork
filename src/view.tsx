@@ -34,6 +34,7 @@ import { QuestionView } from './questionView';
 import { showBefore, watchSentences } from './sentence';
 import { hasSuggestion } from './suggest';
 import { SuggestionView } from './suggestionView';
+import { TaskActions } from './taskActions';
 
 const CODE_CLASS = 'groundwork-code';
 const FINDINGS_CLASS = 'groundwork-findings';
@@ -54,6 +55,7 @@ export class NotebookView implements IDisposable {
       edge: 'trailing'
     });
     const notebook = panel.content.model!.sharedModel as YNotebook;
+    this._notebook = notebook;
     this._normalizeOthers = new Debouncer(
       () => normalizeAnswers(notebook, true),
       WAIT_FOR_PAGE + (notebook.ydoc.clientID % WAIT_RANGE)
@@ -66,6 +68,7 @@ export class NotebookView implements IDisposable {
     options.answers.changed.connect(this._onChange, this);
     options.prompts.changed.connect(this._onChange, this);
     options.settingsChanged.connect(this._onChange, this);
+    options.autoStart.changed.connect(this._onChange, this);
     options.answers.watch(panel);
     this._update();
   }
@@ -92,6 +95,8 @@ export class NotebookView implements IDisposable {
     this._options.answers.changed.disconnect(this._onChange, this);
     this._options.prompts.changed.disconnect(this._onChange, this);
     this._options.settingsChanged.disconnect(this._onChange, this);
+    this._options.autoStart.changed.disconnect(this._onChange, this);
+    this._options.autoStart.forget(this._notebook);
     window.clearTimeout(this._later);
     this._refresh.dispose();
     this._normalizeOthers.dispose();
@@ -200,6 +205,7 @@ export class NotebookView implements IDisposable {
       cell.model.metadataChanged?.connect(this._onChange, this);
       (cell as MarkdownCell).renderedChanged?.connect(this._onChange, this);
     });
+    this._updateCountdowns(answers.filter(splitOf));
     this._markFindings();
     this._updateSuggestions();
     this._updatePrompts(answers.filter(isPrompt), cells);
@@ -252,6 +258,15 @@ export class NotebookView implements IDisposable {
       ) ||
       (outdated === 'older' && !answers.isRunning(notebook, answer))
     );
+  }
+
+  private _updateCountdowns(questions: IAnswer[]): void {
+    const { autoStart, prompts } = this._options;
+    for (const question of questions) {
+      const actions = new TaskActions(this._panel, question.id, this._options);
+      const start = prompts.chats.isAvailable ? () => actions.start() : null;
+      autoStart.update(this._notebook, question, start);
+    }
   }
 
   private _markFindings(): void {
@@ -334,6 +349,7 @@ export class NotebookView implements IDisposable {
   private _isDisposed = false;
   private _later?: number;
   private _normalizeOthers: Debouncer;
+  private _notebook: ISharedNotebook;
   private _options: IViewOptions;
   private _panel: NotebookPanel;
   private _prompts = new Map<Cell, PromptView>();

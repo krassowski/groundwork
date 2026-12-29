@@ -4,6 +4,7 @@ import * as React from 'react';
 
 import { clock } from './axis';
 import { LinkButton } from './controls';
+import { Countdown, pauseOnUse } from './countdown';
 import { shownCode } from './format';
 import { agentsIcon, pauseIcon } from './icons';
 import type { IDifference, ILink, IRowGroup, Picked } from './messages';
@@ -65,6 +66,9 @@ export interface IMessagesViewProps extends PanelProps {
   isAtWork: (task: string) => boolean;
   /** Whether an agent has a request about the question. */
   asked: boolean;
+  /** When the tasks that wait start, in milliseconds. Null without a countdown. */
+  startsAt: number | null;
+  onPause: () => void;
   /** Shows the agents of all open notebooks. Null when the side bar does not have them. */
   onShowList: (() => void) | null;
 }
@@ -162,6 +166,7 @@ function Messages(
   props: IMessagesViewProps & { data: IMessagesData }
 ): JSX.Element {
   const { wanted, isVisible, isAtWork, unasked, chat, actions, trans } = props;
+  const { startsAt, onPause } = props;
   const { conversation, tasks } = props.data;
   const [picked, setPicked] = React.useState<Picked | null>(
     wanted?.picked ?? null
@@ -324,7 +329,7 @@ function Messages(
         }
       }}
     >
-      <div className="groundwork-talk-main">
+      <div className="groundwork-talk-main" {...pauseOnUse(onPause)}>
         <header>
           <div>
             <div className="groundwork-talk-title">
@@ -351,18 +356,30 @@ function Messages(
             ))}
           </div>
           <div className="groundwork-play">
-            <AllAgentsButton
-              tasks={tasks}
-              silent={[]}
-              limit={data.limit}
-              asked={props.asked}
-              onStop={() => {
-                actions.stopAll();
-                setNote(null);
-              }}
-              onStart={() => void start()}
-              trans={trans}
-            />
+            {startsAt !== null ? (
+              <Countdown
+                at={startsAt}
+                waiting={
+                  tasks.filter(({ state }) => state === 'waiting').length
+                }
+                onStart={() => void start()}
+                onPause={onPause}
+                trans={trans}
+              />
+            ) : (
+              <AllAgentsButton
+                tasks={tasks}
+                silent={[]}
+                limit={data.limit}
+                asked={props.asked}
+                onStop={() => {
+                  actions.stopAll();
+                  setNote(null);
+                }}
+                onStart={() => void start()}
+                trans={trans}
+              />
+            )}
             <span>
               {shown === null
                 ? clock(total)

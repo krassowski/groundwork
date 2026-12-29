@@ -78,7 +78,7 @@ The metadata of the cells holds what is not in the text: when code ran, question
 | `groundwork:message:` and an ID | A message to the agents of the tasks, when it was written, the task that it comes from, and the tasks whose message it follows or disagrees with. Your own messages have no task, can name the tasks that they go to, and keep a mark when you take them back |
 | `groundwork:both_right:` and an ID | Two tasks whose different choices you find both right |
 | `groundwork:differences` | What the agents of the tasks chose differently, and when an agent compared them |
-| `groundwork:task_limit` | How many tasks agents can start. The others wait for you |
+| `groundwork:task_limit` | How many tasks agents do before the others start, after the countdown or when you start them. The setting "Number of tasks to do first" and "Stop" set it |
 | `groundwork:tasks_stopped`, `groundwork:note` | That you stopped the work on the tasks, and what you wrote for the agents that start later |
 
 In the chat of the notebook, the message of a question has `groundwork` in its metadata too: the ID of the question or the answer, your words, how many findings to double-check, and when the agent started and ended.
@@ -108,6 +108,7 @@ In the chat of the notebook, the message of a question has `groundwork` in its m
 - A line from a message to a subagent shows only what the subagent wrote about the message. It names the tasks whose message it follows or disagrees with. A subagent that uses a message and does not name its task has no line.
 - "Show only" hides the subagents that are done and have no line. A subagent that works, waits or is stopped keeps its row.
 - A subagent reads what you write to it with its next `tell_others` or `finish_task`. The other subagents do not get it.
+- With the setting "Number of tasks to do first", the other tasks start after a countdown only while the notebook stays open and Jupyter AI has its chat. Without these, or when one of the first tasks is stuck or stopped, they wait until you start them. A click in the tiles also pauses the countdown.
 - A task is stuck when a tool refuses a call for a reason that its subagent cannot change, such as a notebook without a kernel, or when the subagent says that it cannot do the task. It is also stuck when its subagent ended without a finding. The mark goes away as soon as a call of its subagent works.
 - The chat of Jupyter AI reports when the agent that you asked from the notebook has ended, and its subagents with it. Any other subagent counts as ended after 5 minutes without a call of a tool. A subagent whose code runs asks for the output about once a minute. A page that you have just opened waits a minute for a call.
 - While subagents work, Groundwork saves the notebook with the question every 30 seconds, and again when the last one has ended.

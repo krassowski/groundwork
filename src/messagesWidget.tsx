@@ -42,6 +42,7 @@ export class MessagesWidget extends ReactWidget {
     panel.content.modelContentChanged.connect(this._onChange, this);
     options.answers.changed.connect(this._onChange, this);
     options.prompts.changed.connect(this._onChange, this);
+    options.autoStart.changed.connect(this._onChange, this);
     this._read();
   }
 
@@ -53,6 +54,7 @@ export class MessagesWidget extends ReactWidget {
     panel.content.modelContentChanged?.disconnect(this._onChange, this);
     options.answers.changed.disconnect(this._onChange, this);
     options.prompts.changed.disconnect(this._onChange, this);
+    options.autoStart.changed.disconnect(this._onChange, this);
     window.clearTimeout(this._later);
     this._refresh.dispose();
     super.dispose();
@@ -97,6 +99,10 @@ export class MessagesWidget extends ReactWidget {
           actions={this._actions}
           isAtWork={this._isAtWork}
           asked={this._asked}
+          startsAt={this._startsAt}
+          onPause={() =>
+            options.autoStart.pause(panel.content.model!.sharedModel, id)
+          }
           load={load}
           onShowQuestion={() => this._options.showFinding()}
           onShowFinding={name => this._options.showFinding({ name })}
@@ -175,11 +181,13 @@ export class MessagesWidget extends ReactWidget {
     this._unasked = answer ? prompts.unaskedTasks(panel, answer) : [];
     const { chats } = prompts;
     this._asked = chats.isAvailable && chats.state(id, path) !== null;
+    this._startsAt = options.autoStart.startsAt(notebook, id);
     const key = JSON.stringify([
       data && { ...data, links: [] },
       this._unasked,
       this._problem,
       this._asked,
+      this._startsAt,
       chats.isAvailable
     ]);
     if (key !== this._key) {
@@ -197,5 +205,6 @@ export class MessagesWidget extends ReactWidget {
   private _unasked: string[] = [];
   private _problem: string | null = null;
   private _refresh: Throttler;
+  private _startsAt: number | null = null;
   private _wanted: IMessagesViewProps['wanted'];
 }

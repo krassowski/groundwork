@@ -65,6 +65,7 @@ describe('TasksGrid', () => {
           onDoubleCheck={async () => undefined}
           onStart={async () => undefined}
           onStop={() => undefined}
+          onPause={() => undefined}
           onStopTask={() => undefined}
           onResume={async () => undefined}
           onOpenTable={() => undefined}
@@ -242,6 +243,77 @@ describe('TasksGrid', () => {
       limit: 1
     });
     expect(button('Start the other')).toBeUndefined();
+  });
+
+  describe('during the countdown', () => {
+    const tasks = [task('a', done), task('b'), task('c')];
+    const onPause = jest.fn();
+    const onStart = jest.fn(async () => undefined);
+    const drawCountdown = (): void =>
+      draw({
+        tasks,
+        limit: 1,
+        startsAt: Date.now() + 30000,
+        startsAfter: 30,
+        onPause,
+        onStart
+      });
+
+    beforeEach(() => {
+      jest.clearAllMocks();
+      jest.useFakeTimers();
+      drawCountdown();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    const time = (): string =>
+      host.querySelector('[role="timer"]')!.textContent!;
+
+    it('shows how many tasks start and when', () => {
+      expect(time()).toBe('The other 2 tasks start in 30 s.');
+    });
+
+    it('counts down', () => {
+      act(() => jest.advanceTimersByTime(12000));
+      expect(time()).toBe('The other 2 tasks start in 18 s.');
+    });
+
+    it('starts the other tasks on a click', async () => {
+      await click('Start now');
+      expect(onStart).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not pause on the click that starts the tasks', async () => {
+      await click('Start now');
+      expect(onPause).not.toHaveBeenCalled();
+    });
+
+    it('pauses when the person opens a finding', async () => {
+      await click('a');
+      expect(onPause).toHaveBeenCalled();
+    });
+
+    it('moves the focus to the note after "Pause"', async () => {
+      await click('Pause');
+      draw({ tasks, limit: 1, startsAfter: 30, onStart });
+      expect(document.activeElement?.getAttribute('placeholder')).toBe(
+        'Tell the agents more (optional)'
+      );
+    });
+  });
+
+  it('tells about the countdown while agents do the first tasks', () => {
+    draw({
+      tasks: [task('a', { state: 'working' }), task('b'), task('c')],
+      limit: 1,
+      startsAfter: 30
+    });
+    expect(host.textContent).toContain(
+      'The other 2 tasks start 30 s after the first finding.'
+    );
   });
 
   it('tells where the request goes without a chat', async () => {

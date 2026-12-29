@@ -132,11 +132,19 @@
     },
     "firstTasks": {
       "title": "Number of tasks to do first",
-      "description": "When a question has many tasks, subagents do only this number of them at first. You can check these findings before you start the other tasks. This happens only when the question has more than twice this number of tasks. If you set the number to 0, all tasks start without this pause.",
+      "description": "By default (0), subagents start on all tasks of a question. With another number, such as 5, they do only this many tasks at first, so that you can check these findings before the other tasks start. This happens only when the question has more than twice this number of tasks.",
       "type": "integer",
       "minimum": 0,
       "maximum": 100,
-      "default": 5
+      "default": 0
+    },
+    "startOthersAfter": {
+      "title": "Seconds before the other tasks start",
+      "description": "When \"Number of tasks to do first\" is not 0, a countdown after the first findings shows when the other tasks start, and you can pause it. With 0, the other tasks wait until you start them. They also wait without the chat of Jupyter AI.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3600,
+      "default": 30
     },
     "agentMessages": {
       "title": "Subagents can write to each other",

@@ -53,6 +53,8 @@ describe('MessagesView', () => {
           isVisible={true}
           isAtWork={() => false}
           asked={false}
+          startsAt={null}
+          onPause={() => undefined}
           unasked={[]}
           chat={true}
           problem={null}

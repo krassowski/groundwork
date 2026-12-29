@@ -14,6 +14,7 @@ import { createRoot } from 'react-dom/client';
 
 import type { Answers } from './answers';
 import { failureOf, lacksVariable } from './answers';
+import type { AutoStart } from './autoStart';
 import type { IAnswer, IOtherChoice, IShownFact } from './cells';
 import {
   codeWithOption,
@@ -100,6 +101,7 @@ export interface IWantedTask {
 
 export interface IViewOptions {
   answers: Answers;
+  autoStart: AutoStart;
   /** The answer can be in another notebook. */
   openLink: (panel: NotebookPanel, link: IAnswerLink) => void;
   copy: (text: string) => Promise<void>;
@@ -518,6 +520,7 @@ export class QuestionView implements IDisposable {
   private _renderTasks(answer: IAnswer): JSX.Element | null {
     const { loadTask, openTask, openTable, prompts, stopTask, trans } =
       this._options;
+    const { autoStart } = this._options;
     const tasks = readTasks(answer);
     const notebook = this._panel.content.model!.sharedModel;
     const { limit, halted, note } = workLimitsOf(answer);
@@ -543,6 +546,10 @@ export class QuestionView implements IDisposable {
         onShow={task => this._showTask(task)}
         limit={limit}
         halted={halted}
+        startsAt={autoStart.startsAt(notebook, answer.id)}
+        startsAfter={autoStart.seconds}
+        hasStarted={autoStart.hasStarted(notebook, answer.id)}
+        onPause={() => autoStart.pause(notebook, answer.id)}
         asked={chats.isAvailable && chats.state(answer.id, localPath) !== null}
         split={answer.record.split!}
         note={note}

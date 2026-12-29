@@ -7,6 +7,7 @@ import { MessageLoop } from '@lumino/messaging';
 import { Signal } from '@lumino/signaling';
 import { Widget } from '@lumino/widgets';
 
+import { AutoStart } from '../autoStart';
 import { agentsIcon } from '../icons';
 import { addMessagesTab, MessagesTab } from '../messagesTab';
 import type { MessagesWidget } from '../messagesWidget';
@@ -40,6 +41,7 @@ describe('the agents of a question', () => {
     const chats = { isAvailable: true, state: () => state };
     const options: any = {
       answers: { changed },
+      autoStart: new AutoStart(() => 0),
       lastSign: () => lastSign,
       openPanels: () => [fake.panel],
       prompts: {
