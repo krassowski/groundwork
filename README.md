@@ -1,12 +1,17 @@
 # Whybook Groundwork
 
+[![Build](https://github.com/krassowski/groundwork/actions/workflows/build.yml/badge.svg)](https://github.com/krassowski/groundwork/actions/workflows/build.yml)
+[![PyPI](https://img.shields.io/pypi/v/whybook-groundwork)](https://pypi.org/project/whybook-groundwork/)
+[![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/krassowski/groundwork/main?urlpath=lab/tree/examples/congestion-charge/crashes.ipynb)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/krassowski/groundwork/blob/main/LICENSE)
+
 Ask AI agents about your data in JupyterLab, see what each answer assumes, and change it.
 
 You type a question in a notebook. An agent that you already use, such as Claude Code, Codex or OpenCode, writes the answer as cells, with its assumptions above the result. Pick another option for an assumption, and the code runs again without the agent. For a large question, the agent can start many subagents, and you check their findings in one place.
 
 Whybook Groundwork is a JupyterLab extension. Your agent connects to it through [Jupyter AI](https://github.com/jupyterlab/jupyter-ai) or from a terminal. You do not need [Whybook](https://github.com/openteams-ai/whybook) to use it.
 
-![A person asks about the file crashes.csv, an agent answers in the notebook, and another option for an assumption changes the answer.](docs/images/ask-a-question.gif)
+![A person asks about the file crashes.csv, an agent answers in the notebook, and another option for an assumption changes the answer.](https://raw.githubusercontent.com/krassowski/groundwork/main/docs/images/ask-a-question.gif)
 
 *Did New York's congestion charge make the toll zone safer? The answer depends on what you compare the zone with. Answer by Opus 5.6, on [the city's open data](https://data.cityofnewyork.us/Public-Safety/Motor-Vehicle-Collisions-Crashes/h9gi-nx95).*
 
@@ -41,7 +46,7 @@ For [an agent in a terminal](#connect-an-agent-in-a-terminal), `pip install whyb
 
 ## Change what an answer assumes
 
-![An answer assumes that the income data of Uzbekistan are wrong. The other option for this assumption changes the income loss from 26% to 61%.](docs/images/change-an-assumption.gif)
+![An answer assumes that the income data of Uzbekistan are wrong. The other option for this assumption changes the income loss from 26% to 61%.](https://raw.githubusercontent.com/krassowski/groundwork/main/docs/images/change-an-assumption.gif)
 
 *Under very high emissions, warming costs 61% of income by 2099 with the data of [a study from 2024](https://www.nature.com/articles/s41586-024-07219-0), and 26% without Uzbekistan, whose data [were wrong](https://www.nature.com/articles/s41586-025-09320-4). The study was [retracted](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12711553/) in December 2025. Answer by Sonnet 5.6.*
 
@@ -52,7 +57,7 @@ For [an agent in a terminal](#connect-an-agent-in-a-terminal), `pip install whyb
 
 Your agent can split a question into tasks, such as one for each country, and start a subagent for each. Every task has a tile:
 
-![83 tiles, one for each country, fill in while subagents work. 15 of them turn orange, and a click on Uzbekistan shows its finding and its chart.](docs/images/many-agents.gif)
+![83 tiles, one for each country, fill in while subagents work. 15 of them turn orange, and a click on Uzbekistan shows its finding and its chart.](https://raw.githubusercontent.com/krassowski/groundwork/main/docs/images/many-agents.gif)
 
 *83 subagents (Haiku 5.5) compared the GDP data of the same study with the World Bank's, one country each. An orange tile is a reason to look, and the data can still be right.*
 
@@ -67,13 +72,13 @@ Short tasks run in cells of your notebook, and longer ones get a notebook each. 
 
 A task can also be a whole analysis:
 
-![Four tiles, one for each layer of data. A click opens the notebook of one subagent, and then one answer combines the four findings.](docs/images/longer-work.gif)
+![Four tiles, one for each layer of data. A click opens the notebook of one subagent, and then one answer combines the four findings.](https://raw.githubusercontent.com/krassowski/groundwork/main/docs/images/longer-work.gif)
 
 *Four subagents (Opus 5) each prepared one layer of data on 60 cancer cell lines, the NCI-60 panel: RNA, protein, DNA methylation and copy number. The answer combines them: the RNA level of one gene, SLFN11, explains 39% of the variation in the response to the drug topotecan, and the methylation and copy number of the gene add nothing to it.*
 
 ## When agents disagree
 
-![Buttons name the four choices that 23 subagents made. The person asks for one choice in all countries, and the estimate that builds on them runs again.](docs/images/agents-disagree.gif)
+![Buttons name the four choices that 23 subagents made. The person asks for one choice in all countries, and the estimate that builds on them runs again.](https://raw.githubusercontent.com/krassowski/groundwork/main/docs/images/agents-disagree.gif)
 
 *23 subagents (Haiku 5.5) repaired the GDP data of the same study, one country each, and chose four different rules for the same kind of fault.*
 
@@ -83,7 +88,7 @@ A task can also be a whole analysis:
 
 ## What agents tell each other
 
-![A row for each subagent, and a line from each message to the subagents that used it. A click on an orange line shows both messages, and the person asks Germany to do its task again.](docs/images/agents-messages.gif)
+![A row for each subagent, and a line from each message to the subagents that used it. A click on an orange line shows both messages, and the person asks Germany to do its task again.](https://raw.githubusercontent.com/krassowski/groundwork/main/docs/images/agents-messages.gif)
 
 *23 subagents (Haiku 5.5) wrote to each other about the faults that they found. A line goes from a message to a subagent that used it. An orange line goes to one that then chose differently. The recording is sped up and cut.*
 
@@ -126,7 +131,7 @@ Other agents can connect to the same address, as an MCP server over HTTP. If you
 
 Then start JupyterLab, open a notebook, and ask your agent about it.
 
-The [reference](docs/reference.md) lists the tools that agents get, and what each one does.
+The [reference](https://github.com/krassowski/groundwork/blob/main/docs/reference.md) lists the tools that agents get, and what each one does.
 
 ## What is in the notebook
 
@@ -159,7 +164,7 @@ It prints one line for each of them:
 All waits are in minutes: False (101 of 400 waits are below 1)
 ```
 
-You can edit this text, or type an answer like this by hand. The [reference](docs/reference.md) lists all comments and metadata.
+You can edit this text, or type an answer like this by hand. The [reference](https://github.com/krassowski/groundwork/blob/main/docs/reference.md) lists all comments and metadata.
 
 ## With Whybook
 
@@ -171,10 +176,10 @@ You can edit this text, or type an answer like this by hand. The [reference](doc
 - **Your data can leave your computer.** With Claude Code or Codex, your question, the code and its output go to the company that runs the model. OpenCode can use [a model on your computer](https://jupyter-ai.readthedocs.io/en/latest/users/index.html) instead.
 - **An answer can miss an assumption.** The agent chooses them, and lists at most three.
 - **Do not use it on a computer that you share with people you do not trust.** The tools listen on `localhost` without a password, so any account on that computer can run code in your kernels.
-- **Tasks in your notebook share its kernel.** Each task starts with copies of your variables, but it can still change files, the settings of libraries and [some of your objects](docs/reference.md#copies-of-variables).
-- **Groundwork does not check code.** Read a notebook from someone else before you run it or let an agent work in it. For code that you do not trust, we recommend [a sandboxed kernel](docs/reference.md#a-sandboxed-kernel), made with [kernel-sandbox](https://github.com/jupyter-ai-contrib/kernel-sandbox).
+- **Tasks in your notebook share its kernel.** Each task starts with copies of your variables, but it can still change files, the settings of libraries and [some of your objects](https://github.com/krassowski/groundwork/blob/main/docs/reference.md#copies-of-variables).
+- **Groundwork does not check code.** Read a notebook from someone else before you run it or let an agent work in it. For code that you do not trust, we recommend [a sandboxed kernel](https://github.com/krassowski/groundwork/blob/main/docs/reference.md#a-sandboxed-kernel), made with [kernel-sandbox](https://github.com/jupyter-ai-contrib/kernel-sandbox).
 
-The [reference](docs/reference.md) has the details of copies, kernels and restarts.
+The [reference](https://github.com/krassowski/groundwork/blob/main/docs/reference.md) has the details of copies, kernels and restarts.
 
 ## Settings
 
@@ -186,7 +191,7 @@ What an agent may do without asking you is set in Jupyter AI and in the agent.
 
 Currently, Groundwork implements a question as a Markdown cell and draws the tiles of its tasks inside it. This is a workaround. The natural place for a question to agents is a prompt cell, with the answer and the list of agents as its output:
 
-![Mockup of a prompt cell with a question. Its output is a short answer and the tiles of 83 countries.](docs/images/prompt-cell-mockup.png)
+![Mockup of a prompt cell with a question. Its output is a short answer and the tiles of 83 countries.](https://raw.githubusercontent.com/krassowski/groundwork/main/docs/images/prompt-cell-mockup.png)
 
 *Mockup. JupyterLab does not have prompt cells yet.*
 

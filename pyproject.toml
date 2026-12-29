@@ -69,6 +69,10 @@ fields = ["description", "authors", "urls", "keywords"]
 artifacts = ["whybook_groundwork/labextension"]
 exclude = [
     ".github",
+    "/binder",
+    "/examples",
+    # The pictures of the README.
+    "/docs/images",
     # A development checkout can have it as a link to another disk.
     "/node_modules",
 ]
