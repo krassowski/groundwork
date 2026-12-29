@@ -7,6 +7,8 @@ import { promisify } from 'util';
 
 import { answer, newNotebook, run } from './notebook';
 
+// With the oldest supported JupyterLab, the CI runs only the tests with @smoke.
+
 const LOAD = 'waits = [120, 30, 0.5, 0.2]';
 
 const TYPED = `### How long do children wait?
@@ -100,7 +102,9 @@ test.describe('An answer in a notebook', () => {
     await page.notebook.run();
   });
 
-  test('shows what it assumes with a count from the data', async ({ page }) => {
+  test('shows what it assumes with a count from the data @smoke', async ({
+    page
+  }) => {
     await answer(page, REQUEST);
     await expect(assumption(page)).toContainText(
       '(the data disagree: 2 of 4 waits are below 1)'
@@ -180,7 +184,7 @@ test.describe('An answer in a notebook', () => {
     expect(starts[0]).toBe(starts[1]);
   });
 
-  test('runs again when the person chooses another option', async ({
+  test('runs again when the person chooses another option @smoke', async ({
     page
   }) => {
     await answer(page, REQUEST);
@@ -226,7 +230,9 @@ test.describe('An answer in a notebook', () => {
     await expect(line).toContainText('You kept this');
   });
 
-  test('changes a cell only when the person accepts', async ({ page }) => {
+  test('changes a cell only when the person accepts @smoke', async ({
+    page
+  }) => {
     const first = await suggestChange(page);
     await expect(first).toContainText('One is enough');
     await page.getByRole('button', { name: 'Accept and run' }).click();
@@ -285,7 +291,7 @@ test.describe('An answer in a notebook', () => {
     ]);
   });
 
-  test('comes from an agent in a terminal', async ({ page }) => {
+  test('comes from an agent in a terminal @smoke', async ({ page }) => {
     const { status } = await callTool(page, 'answer_in_notebook', REQUEST);
     expect(status).toBe('done');
     await expect(
@@ -364,7 +370,7 @@ test.describe('A split question', () => {
     }));
   });
 
-  test('has a tile for each task', async ({ page }) => {
+  test('has a tile for each task @smoke', async ({ page }) => {
     await expect(page.getByRole('button', { name: /waiting for/ })).toHaveCount(
       3
     );
@@ -384,14 +390,16 @@ test.describe('A split question', () => {
     await expect(list.getByRole('button', { name: /^1 / })).toBeVisible();
   });
 
-  test('opens its agents over time from the side bar', async ({ page }) => {
+  test('opens its agents over time from the side bar @smoke', async ({
+    page
+  }) => {
     await run(page, 'groundwork:show-agents', {});
     const list = page.locator('#groundwork-agents');
     await list.getByRole('button', { name: /0 of 3 done/ }).click();
     await expect(page.getByText('No agent has started yet.')).toBeVisible();
   });
 
-  test('shows what an agent found in the notebook of a task', async ({
+  test('shows what an agent found in the notebook of a task @smoke', async ({
     page
   }) => {
     const { task, notebook } = await run(page, 'groundwork:next-task', {
@@ -600,7 +608,7 @@ test.describe('A split question with its tasks as cells', () => {
     await run(page, 'groundwork:next-task', { question_id });
   });
 
-  test('gives each of two tasks that run at the same time its own variables', async ({
+  test('gives each of two tasks that run at the same time its own variables @smoke', async ({
     page
   }) => {
     const cells = ['import time\nrows.append(number)\ntime.sleep(1)\nrows'];
@@ -893,7 +901,7 @@ test.describe('The messages of the agents', () => {
     ).toBeInViewport({ ratio: 1 });
   });
 
-  test('are open after a reload of the page', async ({ page }) => {
+  test('are open after a reload of the page @smoke', async ({ page }) => {
     const saved = () =>
       page.evaluate(async () => {
         const { commands, serviceManager } = window.jupyterapp;
@@ -942,7 +950,7 @@ test('A sent question shows its heading in a narrow window', async ({
   expect(outer.height).toBeGreaterThan(inner.height);
 });
 
-test('A link opens the notebook of the answer that another one builds on', async ({
+test('A link opens the notebook of the answer that another one builds on @smoke', async ({
   page,
   tmpPath
 }) => {
@@ -1026,7 +1034,7 @@ test('The side bar keeps the agents in view below many questions', async ({
   ).toBeInViewport();
 });
 
-test('Each setting has a control', async ({ page }) => {
+test('Each setting has a control @smoke', async ({ page }) => {
   await page.evaluate(() =>
     window.jupyterapp.commands.execute('settingeditor:open', {
       query: 'Whybook Groundwork'

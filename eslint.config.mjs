@@ -1,7 +1,7 @@
 import js from '@eslint/js';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
-import prettierRecommended from 'eslint-plugin-prettier/recommended';
+import prettierConfig from 'eslint-config-prettier';
 import globals from 'globals';
 import jupyterPlugin from '@jupyter/eslint-plugin';
 
@@ -119,7 +119,7 @@ export default defineConfig([
       ]
     }
   },
-  prettierRecommended,
+  prettierConfig,
   {
     // After prettier's config, which turns curly off.
     files: ['**/*.ts', '**/*.tsx'],
