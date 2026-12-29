@@ -15,7 +15,7 @@ Please report security problems privately, as described in [SECURITY.md](SECURIT
 The server extension and the tools for agents are in `whybook_groundwork/`, and the frontend extension is in `src/`. You need Python 3.11 or later and the latest LTS version of [Node.js](https://nodejs.org/en/download). From a clone of this repository:
 
 ```bash
-pip install --editable ".[chat,dev,test]"
+pip install --editable ".[chat]" --group dev
 jupyter-builder develop . --overwrite
 jlpm build
 pre-commit install

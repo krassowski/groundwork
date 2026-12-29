@@ -17,7 +17,7 @@ If a job fails for a reason outside the code, such as a network error, click "Re
 To release without the workflow, build from a clean checkout, because hatch also packs uncommitted and untracked files into the sdist. Files uploaded this way have no attestation.
 
 ```bash
-pip install build twine
+pip install --group release
 jlpm clean:all
 git clean -dfX
 python -m build

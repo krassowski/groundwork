@@ -41,12 +41,17 @@ dynamic = ["version", "description", "authors", "urls", "keywords"]
 chat = [
     "jupyter-ai>=3.3,<4",
 ]
-dev = [
-    "jupyter-builder>=1.2.0",
-]
 # A kernel in a sandbox, for notebooks and agents that one does not trust.
 sandbox = [
     "kernel-sandbox>=0.3.0",
+]
+
+[dependency-groups]
+dev = [
+    { include-group = "test" },
+    "jupyter-builder>=1.2.0",
+    # The git hook of .pre-commit-config.yaml, whose language `unsupported` came in 4.4.
+    "pre-commit>=4.4",
 ]
 test = [
     "ipykernel",
@@ -54,6 +59,13 @@ test = [
     "pandas",
     "pytest",
     "pytest-jupyter[server]>=0.6.0",
+]
+# What .github/workflows/publish.yml builds and checks a release with.
+release = [
+    "build==1.6.1",
+    "check-wheel-contents==0.6.3",
+    "twine==7.0.0",
+    "validate-pyproject[all]==0.26",
 ]
 
 [project.entry-points."jupyter_server_mcp.tools"]
