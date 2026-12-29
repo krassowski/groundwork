@@ -190,6 +190,7 @@ export class BackgroundNotebooks {
       mimeTypeService
     });
     const panel = factory.createNew(context);
+    factory.dispose();
     try {
       // `ready` never settles when JupyterLab cannot read the file.
       await Promise.race([context.ready, context.initialize(false)]);

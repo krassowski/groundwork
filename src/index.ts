@@ -28,22 +28,20 @@ import { Signal } from '@lumino/signaling';
 
 import type { Answers, ICodeResult } from './answers';
 import type { BackgroundNotebooks } from './background';
-import { Chats } from './chat';
 import type { Coordinator, IFinding, INewMessage } from './coordinator';
 import { TableOfContentsMarks } from './tableOfContents';
 import { CurrentNotebook } from './current';
-import { addEntryPoints } from './entry';
 import type { IAnswerLink } from './format';
+// Nearly every chunk uses this module, and would get its own copy of it.
+// eslint-disable-next-line jupyter/prefer-lazy-imports
 import { taskId, parseTaskId } from './format';
 import type { ITask, ITasksChoice, ISplitRequest } from './tasks';
 import { Notebooks } from './notebooks';
 import type { ISettings } from './settings';
 import type { Prompts } from './prompts';
 import type { IViewOptions, IWantedTask } from './questionView';
-import { addMessagesTab } from './messagesTab';
-import { addSidePanel, LIST_COMMAND, openPanels } from './sidePanel';
 import type { IAnswerRequest } from './request';
-import { TabReporter } from './tabs';
+import type { TabReporter } from './tabs';
 import type { NotebookView } from './view';
 import { saveDocument } from './saving';
 
@@ -119,7 +117,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
     ITableOfContentsTracker,
     ILayoutRestorer
   ],
-  activate: (
+  activate: async (
     app: JupyterFrontEnd,
     tracker: INotebookTracker,
     executor: INotebookCellExecutor,
@@ -136,6 +134,14 @@ const plugin: JupyterFrontEndPlugin<void> = {
     contentsTracker: ITableOfContentsTracker | null,
     restorer: ILayoutRestorer | null
   ) => {
+    // JupyterLab restores the tabs once this plugin is active, so what adds
+    // the commands and the tabs cannot load later than that.
+    const [{ Chats }, { addEntryPoints }, { addMessagesTab }] =
+      await Promise.all([
+        import('./chat'),
+        import('./entry'),
+        import('./messagesTab')
+      ]);
     const trans = (translator ?? nullTranslator).load('whybook_groundwork');
     const { contents } = app.serviceManager;
     // The defaults apply until the settings are loaded.
@@ -986,8 +992,9 @@ const plugin: JupyterFrontEndPlugin<void> = {
     const show = async (
       panel: NotebookPanel
     ): Promise<IViewOptions | undefined> => {
-      const [{ NotebookView }, modules] = await Promise.all([
+      const [{ NotebookView }, { openPanels }, modules] = await Promise.all([
         import('./view'),
+        import('./sidePanel'),
         load(),
         panel.context.ready
       ]);
@@ -1116,7 +1123,10 @@ const plugin: JupyterFrontEndPlugin<void> = {
         });
       },
       showAnswer: (notebook, id) => void showAnswer(notebook, id),
-      showList: () => void app.commands.execute(LIST_COMMAND),
+      showList: () =>
+        void import('./sidePanel').then(({ LIST_COMMAND }) =>
+          app.commands.execute(LIST_COMMAND)
+        ),
       trans
     });
     /** A change in one notebook can make an answer in another one older. */
@@ -1161,25 +1171,28 @@ const plugin: JupyterFrontEndPlugin<void> = {
       }
     });
 
-    const updateSidePanel = addSidePanel({
-      app,
-      tracker,
-      chats,
-      load,
-      openNotebook: path => notebooks.open(path),
-      showAnswer,
-      openTask,
-      showTask: task => taskWanted.emit(task),
-      showMessages: openMessages,
-      isShown: () => settings.agentsPanel,
-      openText: path => documents.openOrReveal(path, 'Markdown Preview'),
-      palette,
-      trans
-    });
-
     let tabReporter: TabReporter | undefined;
-    void app.restored.then(() => {
+    void app.restored.then(async () => {
+      const [{ TabReporter }, { addSidePanel }] = await Promise.all([
+        import('./tabs'),
+        import('./sidePanel')
+      ]);
       tabReporter = new TabReporter(app, tracker, current);
+      const updateSidePanel = addSidePanel({
+        app,
+        tracker,
+        chats,
+        load,
+        openNotebook: path => notebooks.open(path),
+        showAnswer,
+        openTask,
+        showTask: task => taskWanted.emit(task),
+        showMessages: openMessages,
+        isShown: () => settings.agentsPanel,
+        openText: path => documents.openOrReveal(path, 'Markdown Preview'),
+        palette,
+        trans
+      });
       updateSidePanel();
       settingsChanged.connect(updateSidePanel);
     });

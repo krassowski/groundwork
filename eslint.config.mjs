@@ -84,6 +84,7 @@ export default defineConfig([
       '@typescript-eslint/no-explicit-any': 'off',
       'jupyter/command-described-by': 'off',
       'jupyter/no-untranslated-string': 'off',
+      'jupyter/require-disposable-ownership': 'off',
       'jupyter/require-signal-cleanup': 'off'
     }
   },

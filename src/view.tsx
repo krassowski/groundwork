@@ -214,11 +214,10 @@ export class NotebookView implements IDisposable {
       if (!cell || !questionRecord(cell.model.sharedModel)) {
         continue;
       }
-      let view = this._views.get(cell);
-      if (!view) {
-        view = new QuestionView(cell, this._panel, this._options);
-        this._views.set(cell, view);
-      }
+      const view =
+        this._views.get(cell) ??
+        new QuestionView(cell, this._panel, this._options);
+      this._views.set(cell, view);
       view.update(answer, answers);
       this._showBefore(answer, cells);
     }
@@ -295,11 +294,10 @@ export class NotebookView implements IDisposable {
       if (!cell) {
         continue;
       }
-      let view = this._prompts.get(cell);
-      if (!view) {
-        view = new PromptView(cell, this._panel, this._options);
-        this._prompts.set(cell, view);
-      }
+      const view =
+        this._prompts.get(cell) ??
+        new PromptView(cell, this._panel, this._options);
+      this._prompts.set(cell, view);
       view.update(answer);
     }
   }

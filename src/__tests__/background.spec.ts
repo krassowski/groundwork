@@ -18,7 +18,8 @@ jest.mock('@jupyterlab/docregistry', () => ({
 jest.mock('@jupyterlab/notebook', () => ({
   ...jest.requireActual('@jupyterlab/notebook'),
   NotebookWidgetFactory: jest.fn(() => ({
-    createNew: () => ({ dispose: () => undefined })
+    createNew: () => ({ dispose: () => undefined }),
+    dispose: () => undefined
   }))
 }));
 
