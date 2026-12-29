@@ -185,7 +185,8 @@ async def answer_in_notebook(
             "They run in the kernel of the notebook, with its variables. "
             "Give your variables names that the notebook does not use yet. "
             "Print the answer before anything else, as one sentence with numbers from variables, on its own line. "
-            "The person sees this line in large text. More sentences, a chart or a table come after it. "
+            "More sentences, a chart or a table come after it. "
+            "When words have to stand out, show them in bold or as a short heading, with display(Markdown(text)). "
             "Show each table with display(table), and do not print it. "
             "Put code that depends on an assumption on its own line",
         ),

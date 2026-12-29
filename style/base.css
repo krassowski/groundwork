@@ -17,15 +17,7 @@
   font-style: normal;
 }
 
-.jp-RenderedText pre .groundwork-sentence {
-  color: var(--jp-content-font-color0);
-  font-family: var(--jp-content-font-family);
-  font-size: var(--jp-content-font-size2);
-  font-weight: 500;
-  line-height: 1.4;
-}
-
-.jp-RenderedText pre .groundwork-check {
+.jp-RenderedText pre .groundwork-sentences {
   font-family: var(--jp-content-font-family);
   font-size: var(--jp-content-font-size1);
   line-height: 1.4;
@@ -41,6 +33,10 @@
   color: var(--jp-ui-font-color2);
   font-family: var(--jp-content-font-family);
   font-size: var(--jp-content-font-size1);
+}
+
+.jp-RenderedMarkdown .groundwork-before {
+  display: block;
 }
 
 .groundwork-old-outputs {

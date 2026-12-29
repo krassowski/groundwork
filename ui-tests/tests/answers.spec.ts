@@ -107,26 +107,27 @@ test.describe('An answer in a notebook', () => {
     );
   });
 
-  test('shows the check of an assumption in the font of text', async ({
-    page
-  }) => {
+  test('shows a printed sentence in the font of text', async ({ page }) => {
     await answer(page, REQUEST);
-    const check = page.locator('.groundwork-check');
-    await expect(check).toHaveText(
+    const sentence = page.locator('.groundwork-sentences').first();
+    await expect(sentence).toHaveText(
       'waits are in minutes: False (2 of 4 waits are below 1)'
     );
     const fontOf = (text: Locator): Promise<string> =>
       text.evaluate(element => getComputedStyle(element).fontFamily);
-    expect(await fontOf(check)).toBe(await fontOf(assumption(page)));
+    expect(await fontOf(sentence)).toBe(await fontOf(assumption(page)));
   });
 
-  test('shows that check in the font of text while the answer runs', async ({
+  test('shows a sentence in the font of text while the cell runs', async ({
     page
   }) => {
-    const cells = ['import time\ntime.sleep(60)\nsum(waits) / len(waits)'];
+    const cells = [
+      'import time\nsum(waits)\nfor i in range(60):\n    print("Round", i, "is done.", flush=True)\n    time.sleep(1)'
+    ];
     await run(page, 'groundwork:write', { ...REQUEST, cells });
+    const rounds = page.locator('.groundwork-sentences').last();
+    await expect(rounds).toContainText('Round 3 is done.');
     await expect(page.getByText('The answer is running.')).toBeVisible();
-    await expect(page.locator('.groundwork-check')).toBeVisible();
   });
 
   test('counts again when the person runs all cells', async ({ page }) => {
@@ -256,9 +257,9 @@ test.describe('An answer in a notebook', () => {
       question: 'How were the waits scored?',
       cells: [`print("""${line.repeat(8)}\nThe second line.""")`]
     });
-    const output = page.locator('.groundwork-code .jp-OutputArea-output pre');
-    const tops = await output.evaluate(pre => {
-      const text = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
+    const output = page.locator('.groundwork-code .groundwork-sentences');
+    const tops = await output.evaluate(lines => {
+      const text = document.createTreeWalker(lines, NodeFilter.SHOW_TEXT);
       const node = text.nextNode()!;
       return [...node.textContent!.matchAll(/\S+/g)].map(
         ({ 0: word, index }) => {
@@ -1025,7 +1026,7 @@ test('Each setting has a control', async ({ page }) => {
   );
   const form = page.locator('.jp-SettingsForm');
   await expect(form.getByRole('combobox')).toHaveCount(3);
-  await expect(form.getByRole('checkbox')).toHaveCount(9);
+  await expect(form.getByRole('checkbox')).toHaveCount(8);
   await expect(form.getByRole('spinbutton')).toHaveCount(2);
 });
 

@@ -29,23 +29,18 @@ export interface IFact {
   against: boolean;
 }
 
-/** The lines that start with the words of an assumption and a colon. */
-export function linesAbout(output: string, words: string): RegExpExecArray[] {
+/** Finds the line that starts with the words of an assumption and a colon. */
+export function factIn(output: string, words: string): IFact | null {
   const known = words.match(WORDS);
   if (!known) {
-    return [];
+    return null;
   }
   // R numbers the values that it shows.
   const lines = new RegExp(
     `^(?:\\[\\d+\\])?${GAP}*${known.join(`${GAP}+`)}${GAP}*?:(.*)$`,
     'gimu'
   );
-  return [...output.matchAll(lines)];
-}
-
-/** What the output shows about an assumption, or null. */
-export function factIn(output: string, words: string): IFact | null {
-  const facts = linesAbout(output, words).flatMap(([, after]) => {
+  const facts = [...output.matchAll(lines)].flatMap(([, after]) => {
     // A text that the kernel shows as a value ends with a quote.
     const rest = after.trim().replace(/["']$/, '');
     const [verdict = '', value] = VERDICT.exec(rest) ?? [];

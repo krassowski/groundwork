@@ -13,6 +13,7 @@ import type { IShownFact } from './cells';
 import type { IEdit } from './format';
 import { shownCode } from './format';
 import type { StopReason } from './kernel';
+import { watchSentences } from './sentence';
 
 /** Keys such as Enter would act on the notebook without this attribute. */
 const NO_SHORTCUTS = { 'data-lm-suppress-shortcuts': 'true' };
@@ -437,6 +438,7 @@ export function Outputs(props: {
     } else {
       host.current!.append(area.node);
     }
+    watchSentences(area.node);
     return () => {
       if (isShown && !area.node.isConnected) {
         // Lumino does not detach a node that has left the page.

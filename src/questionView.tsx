@@ -143,10 +143,7 @@ export interface IViewOptions {
   openTable: (panel: NotebookPanel, table: string) => void;
   languages: IEditorLanguageRegistry;
   prompts: Prompts;
-  settings: () => Pick<
-    ISettings,
-    'agentsPanel' | 'largeSentence' | 'tasksView'
-  >;
+  settings: () => Pick<ISettings, 'agentsPanel' | 'tasksView'>;
   settingsChanged: ISignal<unknown, void>;
   trans: TranslationBundle;
 }

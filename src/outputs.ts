@@ -1,7 +1,6 @@
 import type {
   IOutput,
   IMimeBundle,
-  IStream,
   MultilineString
 } from '@jupyterlab/nbformat';
 import {
@@ -68,7 +67,7 @@ function textOfBundle(data: IMimeBundle): string {
     return `[${image}]`;
   }
   return joined(
-    (data['text/plain'] ?? data['text/markdown']) as MultilineString | undefined
+    (data['text/markdown'] ?? data['text/plain']) as MultilineString | undefined
   );
 }
 
@@ -88,23 +87,34 @@ export interface IPrintedSentence {
   output: number;
 }
 
-/** The first printed line, when it reads as a sentence. */
+/** The first line of printed text or Markdown, when it reads as a sentence. */
 export function sentenceOf(outputs: IOutput[]): IPrintedSentence | null {
-  const index = outputs.findIndex(
-    output => isStream(output) && output.name === 'stdout'
-  );
+  const index = outputs.findIndex(output => proseOf(output) !== '');
   if (index === -1) {
     return null;
   }
-  const [output] = withWholeText(outputs.slice(index)) as IStream[];
-  const [line] = withoutColours(joined(output.text)).trim().split('\n');
-  const sentence = line.trim();
+  const [output] = withWholeText(outputs.slice(index));
+  const sentence = proseOf(output).split('\n')[0].trim();
   // Two spaces in a row align the columns of a table.
   return / {2}/.test(sentence) ||
     !/ /.test(sentence) ||
     sentence.length > MAX_SENTENCE
     ? null
     : { sentence, output: index };
+}
+
+function proseOf(output: IOutput): string {
+  if (isStream(output)) {
+    return output.name === 'stdout'
+      ? withoutColours(joined(output.text)).trim()
+      : '';
+  }
+  const markdown = isDisplayData(output) ? output.data['text/markdown'] : '';
+  // Without headings and the marks of bold words.
+  return joined(markdown as MultilineString | undefined)
+    .replace(/^#+ .*$/gm, '')
+    .replace(/\*\*|__/g, '')
+    .trim();
 }
 
 /** For an agent, which gets the start of a long output. */

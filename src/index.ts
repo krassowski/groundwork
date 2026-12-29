@@ -143,7 +143,6 @@ const plugin: JupyterFrontEndPlugin<void> = {
       whenAssuming: 'go on',
       foldCode: true,
       markRunsAbove: false,
-      largeSentence: true,
       followAnswers: true,
       tasksView: 'tiles',
       tasksWhere: 'agent',

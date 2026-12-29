@@ -254,7 +254,6 @@ describe('NotebookView', () => {
         prompts: prompts as any,
         settings: () => ({
           agentsPanel: true,
-          largeSentence: true,
           tasksView: 'tiles'
         }),
         settingsChanged: new Signal<object, void>({}),

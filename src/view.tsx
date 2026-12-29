@@ -31,7 +31,7 @@ import { isPrompt } from './prompt';
 import { PromptView } from './promptView';
 import type { IViewOptions } from './questionView';
 import { QuestionView } from './questionView';
-import { showChecks, showSentence } from './sentence';
+import { showBefore, watchSentences } from './sentence';
 import { hasSuggestion } from './suggest';
 import { SuggestionView } from './suggestionView';
 
@@ -190,7 +190,11 @@ export class NotebookView implements IDisposable {
     content.widgets.forEach(cell => {
       const { id, sharedModel } = cell.model;
       cells.set(id, cell);
-      cell.toggleClass(CODE_CLASS, isAnswerCode(sharedModel));
+      const isCode = isAnswerCode(sharedModel);
+      cell.toggleClass(CODE_CLASS, isCode);
+      if (isCode && cell instanceof CodeCell && cell.outputArea) {
+        watchSentences(cell.outputArea.node);
+      }
       cell.toggleClass(NOT_CHOSEN_CLASS, notChosen.has(id));
       // Connecting the same slot twice has no effect.
       cell.model.metadataChanged?.connect(this._onChange, this);
@@ -216,7 +220,7 @@ export class NotebookView implements IDisposable {
         this._views.set(cell, view);
       }
       view.update(answer, answers);
-      this._markLines(answer, cells);
+      this._showBefore(answer, cells);
     }
     const waiting = answers.filter(each => this._needsPerson(each, answers));
     this._options.markTableOfContents(
@@ -300,22 +304,17 @@ export class NotebookView implements IDisposable {
     }
   }
 
-  /** Show the first sentence and the checks of the assumptions in the font of text. */
-  private _markLines(answer: IAnswer, cells: Map<string, Cell>): void {
-    const { answers, settings, trans } = this._options;
+  /** Show what the answer was before a change, below its new sentence. */
+  private _showBefore(answer: IAnswer, cells: Map<string, Cell>): void {
+    const { answers, trans } = this._options;
     const notebook = this._panel.content.model!.sharedModel;
-    // The cell that prints the answer may not have run yet.
-    const isRunning = answers.isRunning(notebook, answer);
-    const printed = printedAnswer(answer);
+    // The cell that shows the answer may not have run yet.
+    if (answers.isRunning(notebook, answer)) {
+      return;
+    }
+    const shown = printedAnswer(answer);
     const before = answers.previousSentence(notebook, answer.id);
-    const isNew = before !== undefined && before !== printed?.sentence;
-    const look = {
-      isLarge: settings().largeSentence,
-      before: isNew ? trans.__('Before: %1', before) : null
-    };
-    const assumed = answer.record.assumes.flatMap(({ options }) =>
-      options.map(({ text }) => text)
-    );
+    const isNew = before !== undefined && before !== shown?.sentence;
     for (const { id } of answer.code) {
       const cell = cells.get(id);
       if (!(cell instanceof CodeCell)) {
@@ -325,15 +324,11 @@ export class NotebookView implements IDisposable {
         ':scope > .jp-OutputArea-child'
       );
       outputs?.forEach((output, i) => {
-        const text = output.querySelector('.jp-RenderedText > pre');
-        const isAnswer = id === printed?.cell.id && i === printed.output;
-        if (!text) {
-          return;
-        }
-        showChecks(text, assumed);
-        if (!isRunning) {
-          showSentence(text, isAnswer ? look : null);
-        }
+        const isAnswer = id === shown?.cell.id && i === shown.output;
+        showBefore(
+          output,
+          isAnswer && isNew ? trans.__('Before: %1', before) : null
+        );
       });
     }
   }

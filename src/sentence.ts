@@ -1,78 +1,118 @@
-import { linesAbout } from './facts';
-
-const SENTENCE_CLASS = 'groundwork-sentence';
+const SENTENCES_CLASS = 'groundwork-sentences';
 const BEFORE_CLASS = 'groundwork-before';
-const CHECK_CLASS = 'groundwork-check';
+const PRINTED =
+  '[data-mime-type="application/vnd.jupyter.stdout"].jp-RenderedText > pre';
+const MARKDOWN = '.jp-RenderedMarkdown > p';
 
-export interface ISentenceLook {
-  isLarge: boolean;
-  /** The line that shows the sentence of an earlier run. */
-  before: string | null;
-}
+/** JupyterLab renders longer text in steps, and starts again when it changes. */
+const MAX_LENGTH = 20000;
 
-/** JupyterLab makes a new element, or adds the text that a cell prints later. */
-const shown = new WeakMap<Element, string>();
-const checked = new WeakMap<Element, string>();
+/** Next to a table, a shorter line is one of its headers or rows. */
+const MIN_WORDS = 4;
 
-/** Changes the look of the first printed line. Without a look, it is plain. */
-export function showSentence(text: Element, look: ISentenceLook | null): void {
-  const key = JSON.stringify(look);
-  if ((shown.get(text) ?? 'null') === key) {
+/** Spaces that align the columns of a table. */
+const ALIGNED = / {2}|\t|^ /;
+const WORDS = /\p{L}{2,}/gu;
+
+const watched = new WeakSet<Element>();
+/** The length of the text whose sentences have the class. */
+const marked = new WeakMap<Element, number>();
+
+/** Gives each printed sentence in an element the font of text, before the page shows it. */
+export function watchSentences(host: Element): void {
+  if (watched.has(host)) {
     return;
   }
-  shown.set(text, key);
-  text.querySelector(`.${BEFORE_CLASS}`)?.remove();
-  unwrap(text, SENTENCE_CLASS);
-  if (!look) {
+  watched.add(host);
+  const mark = (): void =>
+    host.querySelectorAll(PRINTED).forEach(showSentences);
+  new MutationObserver(mark).observe(host, { childList: true, subtree: true });
+  mark();
+}
+
+/** Gives the sentences of a printed text the font of text. */
+export function showSentences(text: Element): void {
+  const before = text.querySelector(`.${BEFORE_CLASS}`);
+  const length = text.textContent!.length - (before?.textContent!.length ?? 0);
+  if (marked.get(text) === length || length > MAX_LENGTH) {
     return;
   }
-  const output = text.textContent!;
-  const end = output.indexOf('\n', output.search(/\S/));
-  const sentence = wrap(text, 0, end === -1 ? output.length : end);
-  sentence.classList.toggle(SENTENCE_CLASS, look.isLarge);
-  if (look.before !== null) {
-    const before = document.createElement('span');
-    before.className = BEFORE_CLASS;
-    before.textContent = `\n${look.before}`;
-    sentence.after(before);
-  }
-}
-
-/** Marks the lines about assumptions, whose words are in `assumed`. */
-export function showChecks(text: Element, assumed: string[]): void {
-  const output = text.textContent!;
-  const key = JSON.stringify([output.length, ...assumed]);
-  if (checked.get(text) === key) {
-    return;
-  }
-  checked.set(text, key);
-  unwrap(text, CHECK_CLASS);
-  const lines = assumed.flatMap(words => linesAbout(output, words));
-  // Two options can have the same words.
-  const ends = new Map(
-    lines.map(({ 0: line, index }) => [index, index + line.length])
-  );
-  ends.forEach((end, start) => {
-    wrap(text, start, end).className = CHECK_CLASS;
-  });
-}
-
-/** Puts a part of the text into an element. */
-function wrap(text: Element, start: number, end: number): HTMLElement {
-  const part = document.createRange();
-  part.setStart(...placeOf(text, start));
-  part.setEnd(...placeOf(text, end));
-  const element = document.createElement('span');
-  element.append(part.extractContents());
-  part.insertNode(element);
-  return element;
-}
-
-function unwrap(text: Element, className: string): void {
+  marked.set(text, length);
+  before?.remove();
   text
-    .querySelectorAll(`.${className}`)
+    .querySelectorAll(`.${SENTENCES_CLASS}`)
     .forEach(element => element.replaceWith(...element.childNodes));
   text.normalize();
+  // From the end, so that the text before a sentence stays one node.
+  for (const [start, end] of sentencesIn(text.textContent!).reverse()) {
+    const part = rangeOf(text, start, end);
+    const element = document.createElement('span');
+    element.className = SENTENCES_CLASS;
+    element.append(part.extractContents());
+    part.insertNode(element);
+  }
+}
+
+/** Shows the answer of an earlier run below the first line, or removes it. */
+export function showBefore(output: Element, before: string | null): void {
+  const text = output.querySelector(`${PRINTED}, ${MARKDOWN}`);
+  const line = before === null ? null : `\n${before}`;
+  const shown = text?.querySelector(`.${BEFORE_CLASS}`);
+  if (!text || (shown?.textContent ?? null) === line) {
+    return;
+  }
+  shown?.remove();
+  if (line !== null) {
+    const { length } = /^\s*.*/.exec(text.textContent!)![0];
+    const element = document.createElement('span');
+    element.className = BEFORE_CLASS;
+    element.textContent = line;
+    rangeOf(text, length, length).insertNode(element);
+  }
+}
+
+/** The start and the end of each group of lines that are not part of a table. */
+export function sentencesIn(text: string): [number, number][] {
+  const lines = text.split('\n');
+  const groups: [number, number][] = [];
+  let isOpen = false;
+  let start = 0;
+  lines.forEach((line, i) => {
+    const end = start + line.length;
+    if (isSentence(line, lines[i - 1], lines[i + 1])) {
+      if (isOpen) {
+        groups[groups.length - 1][1] = end;
+      } else {
+        groups.push([start, end]);
+      }
+      isOpen = true;
+    } else if (line.trim()) {
+      isOpen = false;
+    }
+    start = end + 1;
+  });
+  return groups;
+}
+
+function isSentence(line: string, above = '', below = ''): boolean {
+  if (!line.trim() || ALIGNED.test(line)) {
+    return false;
+  }
+  const isBesideTable = [above, below].some(
+    other => other.trim() && ALIGNED.test(other)
+  );
+  // pandas prints the type below a column.
+  return (
+    !isBesideTable ||
+    ((line.match(WORDS)?.length ?? 0) >= MIN_WORDS && !/ dtype: /.test(line))
+  );
+}
+
+function rangeOf(text: Element, start: number, end: number): Range {
+  const range = document.createRange();
+  range.setStart(...placeOf(text, start));
+  range.setEnd(...placeOf(text, end));
+  return range;
 }
 
 function placeOf(text: Element, offset: number): [Node, number] {

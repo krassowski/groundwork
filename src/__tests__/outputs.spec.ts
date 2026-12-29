@@ -9,6 +9,12 @@ const result = (data: Record<string, string>): IOutput => ({
   data
 });
 
+const shown = (data: Record<string, string>): IOutput => ({
+  output_type: 'display_data',
+  metadata: {},
+  data
+});
+
 const error: IOutput = {
   output_type: 'error',
   ename: 'NameError',
@@ -38,6 +44,13 @@ describe('textOf', () => {
     ).toBe('a\n1');
   });
 
+  it('has the text of Markdown in place of the name of its object', () => {
+    const markdown = '**Half** wait 42 min.';
+    expect(
+      textOf([shown({ 'text/plain': '<Markdown>', 'text/markdown': markdown })])
+    ).toBe(markdown);
+  });
+
   it('names an image in place of its data', () => {
     expect(
       textOf([result({ 'image/png': 'iVBO', 'text/plain': '<Figure>' })])
@@ -65,6 +78,23 @@ describe('sentenceOf', () => {
 
   it('finds the sentence after a warning', () => {
     const outputs = [printed('A warning', 'stderr'), printed('Half wait.')];
+    expect(sentenceOf(outputs)?.output).toBe(1);
+  });
+
+  it.each([
+    ['bold words', '**Half wait 42 min.** The rest wait more.'],
+    ['a heading', '### Waits\n\nHalf wait 42 min. The rest wait more.']
+  ])('reads a sentence from Markdown with %s', (_, markdown) => {
+    expect(sentenceOf([shown({ 'text/markdown': markdown })])?.sentence).toBe(
+      'Half wait 42 min. The rest wait more.'
+    );
+  });
+
+  it('finds the printed sentence after a heading in Markdown', () => {
+    const outputs = [
+      shown({ 'text/markdown': '### Waits' }),
+      printed('Half wait 42 min.')
+    ];
     expect(sentenceOf(outputs)?.output).toBe(1);
   });
 

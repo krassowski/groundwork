@@ -6,7 +6,6 @@ export interface ISettings {
   whenAssuming: WhenAssuming;
   foldCode: boolean;
   markRunsAbove: boolean;
-  largeSentence: boolean;
   followAnswers: boolean;
   tasksView: 'tiles' | 'list';
   tasksWhere: TasksWhereSetting;

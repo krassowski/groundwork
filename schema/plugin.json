@@ -82,12 +82,6 @@
       "type": "boolean",
       "default": true
     },
-    "largeSentence": {
-      "title": "Show the answer in large text",
-      "description": "Groundwork asks agents to print their answer as one sentence before any other output. When this setting is on, that sentence is shown in larger text than the rest of the output.",
-      "type": "boolean",
-      "default": true
-    },
     "followAnswers": {
       "title": "Scroll to a new answer",
       "description": "When this setting is on, the notebook scrolls to each new answer, unless you are typing or reading elsewhere in the notebook. When it is off, the notebook does not scroll, and a button with the text \"New answer below\" appears instead.",
