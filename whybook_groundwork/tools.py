@@ -193,7 +193,7 @@ async def answer_in_notebook(
             "in Python with display(Markdown(f'...')) from IPython.display. "
             "Then show charts, and tables with display(table). Do not print text or tables. "
             "Beside a chart or a table, the code shows at most one short line that says what it is. "
-            "Put a longer explanation, such as the method, into a Markdown cell. "
+            "Put a longer explanation, such as the method, into a Markdown cell after the code. "
             "Leave the results out of it, because its text stays the same when the person picks another option. "
             "Put code that depends on an assumption on its own line",
         ),
