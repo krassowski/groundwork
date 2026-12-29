@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use Whybook Groundwork in your work, please cite it as below."
+title: "Whybook Groundwork: ask AI agents about your data in JupyterLab"
+type: software
+authors:
+  - family-names: Krassowski
+    given-names: Michał
+license: Apache-2.0
+repository-code: "https://github.com/krassowski/groundwork"
+url: "https://whybook.dev/groundwork"
+abstract: >-
+  Whybook Groundwork is a JupyterLab extension for asking AI agents about data.
+  An agent writes its answer as cells of a notebook, with its assumptions above
+  the result. Choosing another option for an assumption runs the code again
+  without the agent. For a large question, the agent can start many subagents,
+  and the analyst checks their findings in one place.
+keywords:
+  - jupyter
+  - jupyterlab
+  - ai agents
+  - data analysis
+  - reproducibility
+  - human-in-the-loop

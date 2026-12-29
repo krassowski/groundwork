@@ -1,0 +1,75 @@
+name: Bug report
+description: Something does not work as you expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please remove API keys and private data before you post. To report a security problem, use the [private form](https://github.com/krassowski/groundwork/security/advisories/new) instead.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened, and what did you expect?
+      description: A screenshot often helps.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Right-click a CSV file and choose "Ask About This File"
+        2. Ask "..."
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Agent
+      options:
+        - Claude Code
+        - Codex
+        - OpenCode
+        - Copilot
+        - Gemini CLI
+        - Goose
+        - Another agent (name it above)
+        - No agent was involved
+    validations:
+      required: true
+  - type: dropdown
+    id: place
+    attributes:
+      label: Where did you ask the agent?
+      options:
+        - In a notebook or the chat of Jupyter AI
+        - In a terminal
+        - I did not ask an agent
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: Operating system of the computer that runs JupyterLab
+      options:
+        - Linux
+        - macOS
+        - Windows
+        - Windows, in WSL
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      description: Paste the output of `jupyter labextension list`.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Errors
+      description: Errors from the terminal where JupyterLab runs, or from the browser console. Please remove `token=...` from any URLs.
+      render: text
