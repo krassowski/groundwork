@@ -137,12 +137,45 @@ describe('the lines below a finding', () => {
       ...other,
       differences: [{ choice, from: 'No', to: 'Yes' }]
     });
+    const several: Partial<ILink> = {
+      ...other,
+      differences: ['Is 2015 wrong?', 'Is 2016 wrong?'].map(choice => ({
+        choice,
+        from: 'No',
+        to: 'Yes'
+      }))
+    };
 
     it('name the choice', () => {
       const own = link('Greece', 'Italy', of('Is 2015 wrong?'));
       expect(draw([own], { hasChoices: true })).toEqual([
         'Used the message of Greece, but Greece chose: No (for "Is 2015 wrong?"). Compare'
       ]);
+    });
+
+    it.each<[string, ILink[], string]>([
+      [
+        'of the agent whose message it used',
+        [link('Greece', 'Italy', several)],
+        'Used the message of Greece, but chose differently. Compare'
+      ],
+      [
+        'of the agent that it disagrees with',
+        [link('Greece', 'Italy', { ...several, disagrees: true })],
+        'Says that the rule of Greece does not fit, and chose differently. Compare'
+      ],
+      [
+        'of the agents that used its message',
+        [link('Italy', 'Spain', several), link('Italy', 'Greece', several)],
+        'Spain and Greece used its message, but chose differently.'
+      ],
+      [
+        'of an agent that disagrees with its message',
+        [link('Italy', 'Spain', { ...several, disagrees: true })],
+        'Spain says that its rule does not fit, and chose differently. Compare'
+      ]
+    ])('leave out the choices %s when several differ', (_, links, line) => {
+      expect(draw(links, { hasChoices: true })).toEqual([line]);
     });
 
     it('keep the agents of two choices apart', () => {

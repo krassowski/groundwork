@@ -169,14 +169,50 @@ export function UsedMessages(props: IUsedMessagesProps): JSX.Element | null {
       </LinkButton>
     </>
   );
-  const chosen = ({ differences }: ILink, side: 'from' | 'to'): string =>
-    differences
-      .map(({ choice, [side]: option }) =>
-        hasChoices && choice !== undefined
-          ? trans.__('%1 (for "%2")', option, choice)
-          : option
-      )
-      .join('; ');
+  /** Empty when they differ in several choices, which "Compare" shows. */
+  const chosen = ({ differences }: ILink, side: 'from' | 'to'): string => {
+    if (differences.length !== 1) {
+      return '';
+    }
+    const [{ choice, [side]: option }] = differences;
+    return hasChoices && choice !== undefined
+      ? trans.__('%1 (for "%2")', option, choice)
+      : option;
+  };
+  const ownSentence = (disagrees: boolean, choice: string): string =>
+    choice
+      ? disagrees
+        ? trans.__(
+            'Says that the rule of %1 does not fit, and %1 chose: %2.',
+            '%1',
+            '%2'
+          )
+        : trans.__('Used the message of %1, but %1 chose: %2.', '%1', '%2')
+      : disagrees
+        ? trans.__(
+            'Says that the rule of %1 does not fit, and chose differently.',
+            '%1'
+          )
+        : trans.__('Used the message of %1, but chose differently.', '%1');
+  const usersSentence = ({ disagrees, choice, links }: IOtherChoice): string =>
+    choice
+      ? disagrees
+        ? trans._n(
+            '%2 says that its rule does not fit, and chose: %3.',
+            '%2 say that its rule does not fit, and chose: %3.',
+            links.length,
+            '%2',
+            '%3'
+          )
+        : trans.__('%1 used its message, but chose: %2.', '%2', '%3')
+      : disagrees
+        ? trans._n(
+            '%2 says that its rule does not fit, and chose differently.',
+            '%2 say that its rule does not fit, and chose differently.',
+            links.length,
+            '%2'
+          )
+        : trans.__('%1 used its message, but chose differently.', '%2');
   const other = own.filter(({ kind }) => kind === 'chose differently');
   const same = own.filter(({ kind }) => kind === 'follows');
   const against = own.filter(({ kind }) => kind === 'does not fit');
@@ -187,23 +223,10 @@ export function UsedMessages(props: IUsedMessagesProps): JSX.Element | null {
     <div className="groundwork-used">
       {other.map(link => (
         <div key={link.from} data-differs="true">
-          {fill(
-            link.disagrees
-              ? trans.__(
-                  'Says that the rule of %1 does not fit, and %1 chose: %2.',
-                  '%1',
-                  '%2'
-                )
-              : trans.__(
-                  'Used the message of %1, but %1 chose: %2.',
-                  '%1',
-                  '%2'
-                ),
-            {
-              '%1': names([link.from]),
-              '%2': shownCode(chosen(link, 'from'))
-            }
-          )}
+          {fill(ownSentence(link.disagrees, chosen(link, 'from')), {
+            '%1': names([link.from]),
+            '%2': shownCode(chosen(link, 'from'))
+          })}
           {compare(link)}
         </div>
       ))}
@@ -231,27 +254,10 @@ export function UsedMessages(props: IUsedMessagesProps): JSX.Element | null {
       ))}
       {byChoice(others, link => chosen(link, 'to')).map(each => (
         <div key={`${each.choice}${each.disagrees}`} data-differs="true">
-          {fill(
-            each.disagrees
-              ? trans._n(
-                  '%2 says that its rule does not fit, and chose: %3.',
-                  '%2 say that its rule does not fit, and chose: %3.',
-                  each.links.length,
-                  '%2',
-                  '%3'
-                )
-              : trans._n(
-                  '%2 used its message, but chose: %3.',
-                  '%2 used its message, but chose: %3.',
-                  each.links.length,
-                  '%2',
-                  '%3'
-                ),
-            {
-              '%2': names(each.links.map(({ to }) => to)),
-              '%3': shownCode(each.choice)
-            }
-          )}
+          {fill(usersSentence(each), {
+            '%2': names(each.links.map(({ to }) => to)),
+            '%3': shownCode(each.choice)
+          })}
           {each.links.length === 1 && compare(each.links[0])}
         </div>
       ))}
