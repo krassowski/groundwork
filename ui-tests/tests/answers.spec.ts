@@ -789,6 +789,8 @@ test.describe('An agent whose code runs for long', () => {
     });
     task = `${question_id}/1`;
     await run(page, 'groundwork:next-task', { question_id });
+    // Opens the subshell, because opening one has a time limit on the same clock.
+    await run(page, 'groundwork:try', { code: '1', task });
     await page.clock.install();
   });
 
