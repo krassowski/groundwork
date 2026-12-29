@@ -14,6 +14,7 @@ describe('factIn', () => {
     ],
     ['True, 3 of 40 (7.5%)', '3 of 40 (7.5%)'],
     ['False. 3 of 40', '3 of 40'],
+    ['3 of 40, in these rooms:', '3 of 40, in these rooms'],
     ['True -0.26 and 0.033', '-0.26 and 0.033'],
     ['True', ''],
     ['np.False_', ''],

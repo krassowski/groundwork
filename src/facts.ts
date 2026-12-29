@@ -61,6 +61,6 @@ export function factIn(output: string, words: string): IFact | null {
 }
 
 function withoutParentheses(text: string): string {
-  const line = text.replace(/\s+/g, ' ').replace(/[ .,;]+$/, '');
-  return (IN_PARENTHESES.exec(line)?.[1] ?? line).replace(/[ .,;]+$/, '');
+  const line = text.replace(/\s+/g, ' ').replace(/[ .,:;]+$/, '');
+  return (IN_PARENTHESES.exec(line)?.[1] ?? line).replace(/[ .,:;]+$/, '');
 }
