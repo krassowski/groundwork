@@ -238,7 +238,8 @@ async def answer_in_notebook(
 
     Writes the question, what the answer assumes, and cells whose code runs. Returns their output and errors.
     All text is Markdown. Write names from the code in backticks, such as `rna`, and other words as in a paper:
-    RNA, and *TP53* for a gene.
+    RNA, and *TP53* for a gene. In cells, MathJax shows the text between two $ as a formula, such as $x^2$, so write
+    money as 5 USD.
     """
     if task is None and replaces and "/" in replaces:
         task = replaces
