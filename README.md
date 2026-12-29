@@ -8,7 +8,7 @@ Whybook Groundwork is a JupyterLab extension. Your agent connects to it through 
 
 ![A person asks about the file crashes.csv, an agent answers in the notebook, and another option for an assumption changes the answer.](docs/images/ask-a-question.gif)
 
-*Did New York's congestion charge make the toll zone safer? The answer depends on what you compare the zone with. Answer by Opus 5.6, on [the city's open data](https://data.cityofnewyork.us/Public-Safety/Motor-Vehicle-Collisions-Crashes/h9gi-nx95). We shortened the output of its first cell.*
+*Did New York's congestion charge make the toll zone safer? The answer depends on what you compare the zone with. Answer by Opus 5.6, on [the city's open data](https://data.cityofnewyork.us/Public-Safety/Motor-Vehicle-Collisions-Crashes/h9gi-nx95).*
 
 ## Install
 
@@ -43,7 +43,7 @@ For [an agent in a terminal](#connect-an-agent-in-a-terminal), `pip install whyb
 
 ![An answer assumes that the income data of Uzbekistan are wrong. The other option for this assumption changes the income loss from 26% to 61%.](docs/images/change-an-assumption.gif)
 
-*Under very high emissions, warming costs 61% of income by 2099 with the data of [a study from 2024](https://www.nature.com/articles/s41586-024-07219-0), and 26% without Uzbekistan, whose data [were wrong](https://www.nature.com/articles/s41586-025-09320-4). The study was [retracted](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12711553/) in December 2025. Answer by Sonnet 5.6. We shortened the output of its first cell.*
+*Under very high emissions, warming costs 61% of income by 2099 with the data of [a study from 2024](https://www.nature.com/articles/s41586-024-07219-0), and 26% without Uzbekistan, whose data [were wrong](https://www.nature.com/articles/s41586-025-09320-4). The study was [retracted](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12711553/) in December 2025. Answer by Sonnet 5.6.*
 
 - "Change" lists the other options. Pick one, and the code runs again. <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes it.
 - When the data can prove an assumption wrong, a cell above the answer checks it. Its numbers are also beside the assumption, with an orange dot when the data disagree.
@@ -69,7 +69,7 @@ A task can also be a whole analysis:
 
 ![Four tiles, one for each layer of data. A click opens the notebook of one subagent, and then one answer combines the four findings.](docs/images/longer-work.gif)
 
-*Four subagents (Opus 5) each prepared one layer of data on 60 cancer cell lines, the NCI-60 panel: RNA, protein, DNA methylation and copy number. The answer combines them: only RNA and methylation help to predict the response to the drug topotecan. We edited the code that prints the conclusion, so that its words stay true after the change of an assumption.*
+*Four subagents (Opus 5) each prepared one layer of data on 60 cancer cell lines, the NCI-60 panel: RNA, protein, DNA methylation and copy number. The answer combines them: the RNA level of one gene, SLFN11, explains 39% of the variation in the response to the drug topotecan, and the methylation and copy number of the gene add nothing to it.*
 
 ## When agents disagree
 
