@@ -1,0 +1,19 @@
+# The demo on mybinder.org. To use it on your computer:
+#
+#   conda env update --file binder/environment.yml
+#   conda activate groundwork-demo
+#
+name: groundwork-demo
+
+channels:
+  - conda-forge
+
+dependencies:
+  - python=3.14
+  - jupyterlab >=4.6.7,<5
+  - matplotlib
+  - pandas
+  - pip
+  - pip:
+      # The release from PyPI needs no Node.js, and the image builds faster.
+      - whybook-groundwork
