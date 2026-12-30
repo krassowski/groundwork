@@ -660,10 +660,16 @@ function Legend(props: {
           {words}
         </span>
       ))}
-      {tasks.some(task => needsLook(task) || task.state === 'stuck') && (
+      {tasks.some(needsLook) && (
         <span>
           <StateIcon state="look" />
           {trans.__('needs a look')}
+        </span>
+      )}
+      {tasks.some(({ state }) => state === 'stuck') && (
+        <span data-state="stuck">
+          <StateIcon state="stuck" />
+          {trans.__('stuck')}
         </span>
       )}
       <span>{trans.__('A line ends when the agent read the message.')}</span>

@@ -10,7 +10,7 @@ import { Countdown, pauseOnUse } from './countdown';
 import type { IDispute, IMessage, ISplit, ITasksOption } from './format';
 import { shownCode, withoutMarks } from './format';
 import { duration } from './agents';
-import { agentsIcon, doubleCheckIcon } from './icons';
+import { agentsIcon, doubleCheckIcon, stuckIcon } from './icons';
 import type { ILink, Picked } from './messages';
 import { FindingMoves, scrollToFinding } from './moves';
 import type { IWantedTask } from './questionView';
@@ -108,9 +108,10 @@ export interface ITasksGridProps {
 }
 
 export type TileState =
-  'waiting' | 'working' | 'stopped' | 'done' | 'checked' | 'look';
+  'waiting' | 'working' | 'stuck' | 'stopped' | 'done' | 'checked' | 'look';
 
 const STATE_ICONS: Partial<Record<TileState, LabIcon>> = {
+  stuck: stuckIcon,
   stopped: stopIcon,
   done: checkIcon,
   checked: doubleCheckIcon,
@@ -132,7 +133,7 @@ export const StateIcon = React.memo(function StateIcon({
 });
 
 export function tileState(task: ITask): TileState {
-  if (needsLook(task) || task.state === 'stuck') {
+  if (needsLook(task)) {
     return 'look';
   }
   return task.state === 'done' && task.decision ? 'checked' : task.state;
@@ -144,6 +145,7 @@ export function stateWords(
   return {
     waiting: trans.__('waiting for an agent'),
     working: trans.__('an agent is working on it'),
+    stuck: trans.__('stuck'),
     stopped: trans.__('stopped by you'),
     done: trans.__('done'),
     checked: trans.__('checked by you'),
@@ -1235,7 +1237,7 @@ function TaskDetail(props: ITaskDetailProps): JSX.Element {
         </div>
       ))}
       {isStuck && (
-        <div className="groundwork-note groundwork-look">
+        <div className="groundwork-note groundwork-stuck">
           {whyStuck(task, trans)}
         </div>
       )}

@@ -119,7 +119,8 @@ describe('TasksGrid', () => {
         task('a', { state: 'stopped' }),
         task('b', done),
         task('c', { ...done, decision: 'agreed' }),
-        task('d', { ...done, look: true })
+        task('d', { ...done, look: true }),
+        task('e', { state: 'stuck' })
       ]
     });
     const icons = host.querySelectorAll('.groundwork-tile [data-icon]');
@@ -127,7 +128,8 @@ describe('TasksGrid', () => {
       'ui-components:stop',
       'ui-components:check',
       'groundwork:double-check',
-      'ui-components:error'
+      'ui-components:error',
+      'groundwork:stuck'
     ]);
   });
 
@@ -779,9 +781,14 @@ describe('TasksGrid', () => {
       expect(onRelease).toHaveBeenCalledWith([chile, peru]);
     });
 
-    it('has them among the tiles that need a look', () => {
+    it('has a state of its own on their tiles', () => {
       draw({ tasks });
-      expect(button('Chile')!.dataset.state).toBe('look');
+      expect(button('Chile')!.dataset.state).toBe('stuck');
+    });
+
+    it('tells a screen reader that they are stuck', () => {
+      draw({ tasks });
+      expect(button('Chile')!.getAttribute('aria-label')).toBe('Chile: stuck');
     });
 
     it('does not count them among the findings that need a look', () => {

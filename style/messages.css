@@ -336,6 +336,12 @@
   font-weight: 600;
 }
 
+.groundwork-row[data-state='stuck'] .groundwork-row-name,
+.groundwork-legend [data-state='stuck'] .groundwork-state-icon {
+  color: var(--groundwork-stuck);
+  font-weight: 600;
+}
+
 .groundwork-row[data-state='stopped'] .groundwork-row-name {
   color: var(--jp-ui-font-color2);
 }

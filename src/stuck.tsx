@@ -59,7 +59,7 @@ export function StuckTasks(props: {
     <>
       {stuckReasons(tasks, trans).map(([why, count]) => (
         <React.Fragment key={why}>
-          <span className="groundwork-look">
+          <span className="groundwork-stuck">
             {trans._n('%1 task is stuck.', '%1 tasks are stuck.', count)}
           </span>{' '}
           {why}{' '}

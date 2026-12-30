@@ -247,6 +247,16 @@ describe('MessagesView', () => {
     expect(icon?.getAttribute('data-icon')).toBe('ui-components:error');
   });
 
+  it('explains the icon of a task that is stuck', async () => {
+    talk.write('Peru', { state: 'stuck', started: at(5), stopped: at(50) });
+    await draw();
+    const icon = host.querySelector('.groundwork-legend [data-icon]')!;
+    expect([
+      icon.getAttribute('data-icon'),
+      icon.closest('.groundwork-legend > span')!.textContent
+    ]).toEqual(['groundwork:stuck', 'stuck']);
+  });
+
   it('explains no mark that the graph does not have', async () => {
     talk.compare([]);
     talk.say('Italy', 70, 'Keep it.');

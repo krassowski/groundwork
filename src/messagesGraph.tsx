@@ -273,7 +273,7 @@ const Row = React.memo(function Row(props: IRowProps): JSX.Element {
           aria-label={label}
           title={`${name}: ${
             task.finding ??
-            (state === 'look'
+            (state === 'stuck'
               ? whyStuck(task, trans)
               : stateWords(trans)[state])
           }`}

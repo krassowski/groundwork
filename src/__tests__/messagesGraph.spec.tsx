@@ -202,6 +202,12 @@ describe('MessagesGraph', () => {
     expect(icon?.getAttribute('data-icon')).toBe('ui-components:check');
   });
 
+  it('has a state of its own for a task that is stuck', () => {
+    talk.write('Peru', { state: 'stuck', finding: undefined, started: at(5) });
+    draw();
+    expect(states()).toContain('Peru: stuck');
+  });
+
   it('has the reason in the row of a task that is stuck', () => {
     const state = { state: 'stuck', finding: undefined } as const;
     talk.write('Peru', { ...state, started: at(5), why: 'No kernel.' });

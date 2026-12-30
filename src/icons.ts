@@ -4,6 +4,7 @@ import agentsSvg from '../style/icons/agents.svg';
 import askSvg from '../style/icons/ask.svg';
 import doubleCheckSvg from '../style/icons/double-check.svg';
 import pauseSvg from '../style/icons/pause.svg';
+import stuckSvg from '../style/icons/stuck.svg';
 
 export const askIcon = new LabIcon({ name: 'groundwork:ask', svgstr: askSvg });
 
@@ -20,6 +21,12 @@ export const agentsIcon = new LabIcon({
 export const doubleCheckIcon = new LabIcon({
   name: 'groundwork:double-check',
   svgstr: doubleCheckSvg
+});
+
+/** A task whose agent cannot go on. */
+export const stuckIcon = new LabIcon({
+  name: 'groundwork:stuck',
+  svgstr: stuckSvg
 });
 
 /** The replay of the messages. */

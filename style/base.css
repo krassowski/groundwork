@@ -1,3 +1,12 @@
+:root {
+  /* For text. The error colours of the dark themes are too dark for it. */
+  --groundwork-stuck: color-mix(
+    in srgb,
+    var(--jp-error-color1) 80%,
+    var(--jp-ui-font-color0)
+  );
+}
+
 .groundwork-question .jp-MarkdownOutput {
   border-left: 3px solid var(--jp-brand-color2);
   padding-left: 10px;
@@ -298,6 +307,11 @@
   font-weight: 600;
 }
 
+.groundwork-stuck {
+  color: var(--groundwork-stuck);
+  font-weight: 600;
+}
+
 .groundwork-work-controls {
   align-items: baseline;
   display: flex;
@@ -533,6 +547,21 @@
   );
   border-color: var(--jp-warn-color0);
   color: var(--jp-ui-font-color0);
+  font-weight: 600;
+}
+
+.groundwork-tile[data-state='stuck'] {
+  background: color-mix(
+    in srgb,
+    var(--jp-error-color1) 15%,
+    var(--jp-layout-color1)
+  );
+  border-color: var(--jp-error-color1);
+  color: color-mix(
+    in srgb,
+    var(--jp-error-color1) 60%,
+    var(--jp-ui-font-color0)
+  );
   font-weight: 600;
 }
 
@@ -853,6 +882,12 @@
   font-weight: 600;
 }
 
+.groundwork-rows [data-state='stuck'] .groundwork-state-icon,
+.groundwork-rows [data-state='stuck'] .groundwork-tile-name {
+  color: var(--groundwork-stuck);
+  font-weight: 600;
+}
+
 /* The next row can move over the finding that leaves. */
 .groundwork-rows:has(.groundwork-leaving)
   .groundwork-tile[aria-pressed='true'] {
@@ -1026,10 +1061,13 @@
 
 .groundwork-agent[data-state='asks']::before,
 .groundwork-agent[data-state='look']::before,
-.groundwork-agent[data-state='stuck']::before,
-.groundwork-progress-bar > [data-state='look'],
-.groundwork-progress-bar > [data-state='stuck'] {
+.groundwork-progress-bar > [data-state='look'] {
   background: var(--jp-warn-color1);
+}
+
+.groundwork-agent[data-state='stuck']::before,
+.groundwork-progress-bar > [data-state='stuck'] {
+  background: var(--jp-error-color1);
 }
 
 .groundwork-agent[data-state='done']::before,

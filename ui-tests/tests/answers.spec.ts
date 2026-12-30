@@ -827,6 +827,15 @@ test.describe('A split question with its tasks as cells', () => {
 
 test.describe('A task whose agent cannot go on', () => {
   let task: string;
+  const errorColor = (page: IJupyterLabPageFixture): Promise<string> =>
+    page.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--jp-error-color1)';
+      document.body.append(probe);
+      const { color } = getComputedStyle(probe);
+      probe.remove();
+      return color;
+    });
 
   test.beforeEach(async ({ page, tmpPath }) => {
     await newNotebook(page, tmpPath);
@@ -849,6 +858,22 @@ test.describe('A task whose agent cannot go on', () => {
     await expect(page.locator('.groundwork-summary')).toContainText(
       '1 task is stuck. The setup code of the task failed. FileNotFoundError:'
     );
+  });
+
+  test('has the error colour of the theme on its tile', async ({ page }) => {
+    const tile = page.getByRole('button', { name: /^1: / });
+    await expect(tile).toHaveCSS('border-top-color', await errorColor(page));
+  });
+
+  test('has a dot in the error colour of the theme in the side bar', async ({
+    page
+  }) => {
+    await run(page, 'groundwork:show-agents', {});
+    const row = page.locator('#groundwork-agents .groundwork-agent').first();
+    const dot = await row.evaluate(
+      node => getComputedStyle(node, '::before').backgroundColor
+    );
+    expect(dot).toBe(await errorColor(page));
   });
 
   test('has no reason once a call works', async ({ page, tmpPath }) => {

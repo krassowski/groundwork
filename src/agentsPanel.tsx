@@ -314,7 +314,7 @@ function QuestionRow(
             {stuck > 0 && (
               <>
                 {' · '}
-                <span className="groundwork-look">
+                <span className="groundwork-stuck">
                   {trans.__('%1 stuck', stuck)}
                 </span>
               </>
