@@ -12,6 +12,11 @@
 - To check a few findings first, set "Number of tasks to do first" to a number such as 5. The other tasks then start after 30 seconds, unless you pause them.
 - The icon `rule` of an assumption is now called `law`. An assumption with the old name shows a bullet.
 
+### Fixed
+
+- In Jupyter Notebook 7, "Ask About This File" opened a notebook without a question.
+- In Jupyter Notebook 7, a link to an answer in another notebook did not scroll to the answer.
+
 ## 0.1.0
 
 - First release on PyPI, for JupyterLab 4.6.7 or later and Jupyter AI 3.3 or later.

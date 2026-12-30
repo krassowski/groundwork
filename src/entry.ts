@@ -3,9 +3,9 @@ import type { ICommandPalette } from '@jupyterlab/apputils';
 import { PathExt } from '@jupyterlab/coreutils';
 import type { IFileBrowserFactory } from '@jupyterlab/filebrowser';
 import type { ILauncher } from '@jupyterlab/launcher';
-import type { INotebookTracker, NotebookPanel } from '@jupyterlab/notebook';
+import type { INotebookTracker } from '@jupyterlab/notebook';
 import { NotebookActions } from '@jupyterlab/notebook';
-import type { Contents } from '@jupyterlab/services';
+import type { Contents, KernelSpec } from '@jupyterlab/services';
 import type { TranslationBundle } from '@jupyterlab/translation';
 import type { IDisposable } from '@lumino/disposable';
 
@@ -14,6 +14,7 @@ import { METADATA_KEY } from './format';
 import { askIcon, askIconUrl } from './icons';
 import type { Prompts } from './prompts';
 import { readerOf } from './readers';
+import type { IVisit } from './visits';
 
 const CHAT = '.jp-chat-messages-container';
 
@@ -37,9 +38,8 @@ export interface IEntryOptions {
   tracker: INotebookTracker;
   load: () => Promise<Prompts>;
   isAvailable: () => boolean;
-  /** A new notebook starts the default kernel without a dialog. */
-  openNotebook: (path: string, isNew: boolean) => Promise<NotebookPanel>;
-  runCell: (panel: NotebookPanel, index: number) => void;
+  /** Opens a notebook, and then does something in it. */
+  visit: (path: string, visit: IVisit) => Promise<void>;
   shownMessage: Chats['shownMessage'];
   showsTile: () => boolean;
   launcher: ILauncher | null;
@@ -50,7 +50,7 @@ export interface IEntryOptions {
 
 /** Returns a function that updates the tile in the launcher. */
 export function addEntryPoints(options: IEntryOptions): () => void {
-  const { app, tracker, load, isAvailable, openNotebook } = options;
+  const { app, tracker, load, isAvailable, visit } = options;
   const { launcher, browser, palette, trans } = options;
   const { commands, serviceManager } = app;
   const args = { type: 'object', properties: {} } as const;
@@ -115,6 +115,13 @@ export function addEntryPoints(options: IEntryOptions): () => void {
     }
   });
 
+  /** Without a kernel in the file, Jupyter asks the person for one. */
+  const kernel = async (): Promise<KernelSpec.ISpecModel | undefined> => {
+    const { kernelspecs } = serviceManager;
+    await kernelspecs.ready;
+    return kernelspecs.specs?.kernelspecs[kernelspecs.specs.default];
+  };
+
   const selectedFile = (): Contents.IModel | undefined => {
     const file = browser?.tracker.currentWidget?.selectedItems().next().value;
     return file && readerOf(file.name, 'python') ? file : undefined;
@@ -137,17 +144,10 @@ export function addEntryPoints(options: IEntryOptions): () => void {
       const notebook = PathExt.join(PathExt.dirname(path), name);
       const known = await exists(contents, notebook);
       if (!known) {
-        await contents.save(notebook, newNotebook(file.name));
+        const code = readerOf(file.name, 'python')!;
+        await contents.save(notebook, newNotebook(await kernel(), code));
       }
-      const panel = await openNotebook(notebook, !known);
-      app.shell.activateById(panel.id);
-      const prompts = await load();
-      const id = await prompts.addAtEnd(panel);
-      if (known) {
-        prompts.startFrom(panel, id, file.name);
-      } else {
-        options.runCell(panel, 0);
-      }
+      await visit(notebook, { ask: { file: file.name, isRead: !known } });
     }
   });
 
@@ -164,14 +164,13 @@ export function addEntryPoints(options: IEntryOptions): () => void {
     isVisible: isAvailable,
     execute: async ({ cwd }) => {
       const folder = (cwd as string | undefined) ?? '';
-      const file = await serviceManager.contents.newUntitled({
+      const { contents } = serviceManager;
+      const file = await contents.newUntitled({
         path: folder,
         type: 'notebook'
       });
-      const panel = await openNotebook(file.path, true);
-      app.shell.activateById(panel.id);
-      const prompts = await load();
-      await prompts.addAtEnd(panel);
+      await contents.save(file.path, newNotebook(await kernel()));
+      await visit(contents.localPath(file.path), { ask: {} });
     }
   });
 
@@ -189,15 +188,11 @@ export function addEntryPoints(options: IEntryOptions): () => void {
     isVisible: () => clickedMessage() !== null,
     execute: async () => {
       const message = clickedMessage();
-      const panel = message?.notebook
-        ? await openNotebook(message.notebook, false)
-        : tracker.currentWidget;
-      if (!message || !panel) {
-        return;
+      const path =
+        message?.notebook ?? tracker.currentWidget?.context.localPath;
+      if (message && path) {
+        await visit(path, { message });
       }
-      app.shell.activateById(panel.id);
-      const prompts = await load();
-      await prompts.keepMessage(panel, message);
     }
   });
 
@@ -237,8 +232,15 @@ async function exists(
   );
 }
 
-/** A notebook that reads a file, with the default kernel. */
-function newNotebook(file: string): Partial<Contents.IModel> {
+function newNotebook(
+  kernel: KernelSpec.ISpecModel | undefined,
+  code = ''
+): Partial<Contents.IModel> {
+  const kernelspec = kernel && {
+    name: kernel.name,
+    display_name: kernel.display_name,
+    language: kernel.language
+  };
   return {
     type: 'notebook',
     format: 'json',
@@ -246,14 +248,14 @@ function newNotebook(file: string): Partial<Contents.IModel> {
       cells: [
         {
           cell_type: 'code',
-          id: 'read-file',
+          id: 'first',
           metadata: {},
           execution_count: null,
           outputs: [],
-          source: readerOf(file, 'python')!
+          source: code
         }
       ],
-      metadata: {},
+      metadata: kernelspec ? { kernelspec } : {},
       nbformat: 4,
       nbformat_minor: 5
     }

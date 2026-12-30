@@ -40,6 +40,7 @@ import type { ITask, ITasksChoice, ISplitRequest } from './tasks';
 import { Notebooks } from './notebooks';
 import type { ISettings } from './settings';
 import type { Prompts } from './prompts';
+import { Visits } from './visits';
 import type { IViewOptions, IWantedTask } from './questionView';
 import type { IAnswerRequest } from './request';
 import type { TabReporter } from './tabs';
@@ -453,12 +454,8 @@ const plugin: JupyterFrontEndPlugin<void> = {
       await showAnswer(PathExt.join(folder, link.notebook), link.id);
     };
 
-    const showAnswer = async (path: string, id: string): Promise<void> => {
-      const { showQuestion } = await import('./follow');
-      const panel = await notebooks.open(path);
-      app.shell.activateById(panel.id);
-      await showQuestion(panel, id);
-    };
+    const showAnswer = (path: string, id: string): Promise<void> =>
+      visits.visit(path, { answer: id });
 
     /** Agents and a reload of the page read the notebook from its file. */
     const saveAnswer = ({ context }: NotebookPanel): void => {
@@ -483,14 +480,23 @@ const plugin: JupyterFrontEndPlugin<void> = {
       );
     };
 
+    const visits = new Visits({
+      tracker,
+      documents,
+      notebooks,
+      hasTabs,
+      baseUrl: app.serviceManager.serverSettings.baseUrl,
+      activate: panel => app.shell.activateById(panel.id),
+      loadPrompts: async () => (await load()).prompts,
+      runCell
+    });
+
     const updateEntryPoints = addEntryPoints({
       app,
       tracker,
       load: async () => (await load()).prompts,
       isAvailable: () => chats.isAvailable,
-      openNotebook: async (path, isNew) =>
-        notebooks.open(path, isNew ? await defaultKernel() : undefined),
-      runCell,
+      visit: (path, visit) => visits.visit(path, visit),
       shownMessage: node => chats.shownMessage(node),
       showsTile: () => settings.launcherTile,
       launcher,

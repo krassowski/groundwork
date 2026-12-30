@@ -975,7 +975,6 @@ test('A link opens the notebook of the answer that another one builds on @smoke'
   page,
   tmpPath
 }) => {
-  test.skip(IN_NOTEBOOK, 'Jupyter Notebook opens it in another page.');
   await newNotebook(page, tmpPath);
   const id = await answer(page, { question: 'Which file?', cells: ['1'] });
   const first = await currentPath(page);
@@ -986,10 +985,11 @@ test('A link opens the notebook of the answer that another one builds on @smoke'
     cells: ['2'],
     builds_on: [`${first}#${id}`]
   });
+  const opened = IN_NOTEBOOK ? page.waitForEvent('popup') : page;
   await page.getByRole('link', { name: 'Which file?' }).click();
   await expect(
-    page.getByRole('heading', { name: 'Which file?' })
-  ).toBeVisible();
+    (await opened).getByRole('heading', { name: 'Which file?' })
+  ).toBeInViewport({ timeout: 20_000 });
 });
 
 test('An agent reads a closed notebook without a tab', async ({

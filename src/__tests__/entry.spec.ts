@@ -11,7 +11,9 @@ import { contentFor, FakePanel } from './fakes';
 describe('addEntryPoints', () => {
   let panel: FakePanel;
   let commands: CommandRegistry;
-  let prompts: { send: jest.Mock; addAtEnd: jest.Mock; startFrom: jest.Mock };
+  let prompts: { send: jest.Mock };
+  let visit: jest.Mock;
+  let save: jest.Mock;
   let files: string[];
   let id: string;
 
@@ -30,11 +32,9 @@ describe('addEntryPoints', () => {
     panel = new FakePanel();
     id = insertPrompt(panel.notebook, 0, {}, 'How long?');
     commands = new CommandRegistry();
-    prompts = {
-      send: jest.fn(),
-      addAtEnd: jest.fn(async () => 'new'),
-      startFrom: jest.fn()
-    };
+    prompts = { send: jest.fn() };
+    visit = jest.fn();
+    save = jest.fn();
     files = [];
     const contents = {
       localPath: (path: string) => path,
@@ -44,21 +44,29 @@ describe('addEntryPoints', () => {
           files.map(name => ({ name }))
         )
       }),
-      save: async () => undefined
+      newUntitled: async () => ({ path: 'Untitled.ipynb' }),
+      save
+    };
+    const python = { name: 'python3', display_name: 'Python 3' };
+    const kernelspecs = {
+      ready: Promise.resolve(),
+      specs: {
+        default: 'python3',
+        kernelspecs: { python3: { ...python, language: 'python' } }
+      }
     };
     const selected = { name: 'visits.xlsx', path: 'visits.xlsx' };
     const browser = { selectedItems: () => [selected].values() };
     addEntryPoints({
       app: {
         commands,
-        serviceManager: { contents },
+        serviceManager: { contents, kernelspecs },
         shell: { activateById: () => undefined }
       } as any,
       tracker: { currentWidget: panel } as any,
       load: async () => prompts as any,
       isAvailable: () => true,
-      openNotebook: async () => panel.panel,
-      runCell: () => undefined,
+      visit,
       shownMessage: () => null,
       showsTile: () => false,
       launcher: null,
@@ -86,14 +94,31 @@ describe('addEntryPoints', () => {
     expect(prompts.send).not.toHaveBeenCalled();
   });
 
-  it('adds the code that reads the file to an existing notebook', async () => {
+  it('asks about the file in an existing notebook', async () => {
     files = ['visits.ipynb'];
     await commands.execute(AskCommands.askFile);
-    expect(prompts.startFrom).toHaveBeenCalledWith(panel, 'new', 'visits.xlsx');
+    expect([visit.mock.calls, save.mock.calls]).toEqual([
+      [['visits.ipynb', { ask: { file: 'visits.xlsx', isRead: false } }]],
+      []
+    ]);
   });
 
-  it('does not read the file twice in a new notebook', async () => {
+  it('tells that the first cell of a new notebook reads the file', async () => {
     await commands.execute(AskCommands.askFile);
-    expect(prompts.startFrom).not.toHaveBeenCalled();
+    expect(visit).toHaveBeenCalledWith('visits.ipynb', {
+      ask: { file: 'visits.xlsx', isRead: true }
+    });
+  });
+
+  it.each([
+    [AskCommands.askFile, 'visits.ipynb'],
+    [AskCommands.askNew, 'Untitled.ipynb']
+  ])('gives a new notebook the default kernel: %s', async (command, path) => {
+    await commands.execute(command);
+    const { metadata } = save.mock.lastCall[1].content;
+    expect([save.mock.lastCall[0], metadata.kernelspec.name]).toEqual([
+      path,
+      'python3'
+    ]);
   });
 });
