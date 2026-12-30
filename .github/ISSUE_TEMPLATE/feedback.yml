@@ -1,0 +1,21 @@
+name: Feedback
+description: Tell us about your experience with Groundwork
+body:
+  - type: markdown
+    attributes:
+      value: All questions are optional. Issues are public, so please do not include private data.
+  - type: textarea
+    id: question
+    attributes:
+      label: What did you ask?
+      description: Did the answer list the assumptions that you care about?
+  - type: textarea
+    id: experience
+    attributes:
+      label: What worked, and what did not?
+      description: This includes the installation.
+  - type: textarea
+    id: change
+    attributes:
+      label: What would you change first?
+      description: This helps us decide what to build next.
