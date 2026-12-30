@@ -1,11 +1,20 @@
 import type { IJupyterLabPageFixture } from '@jupyterlab/galata';
-import { expect, test } from '@jupyterlab/galata';
+import { expect } from '@jupyterlab/galata';
 import type { Locator } from '@playwright/test';
 import { execFile } from 'child_process';
 import * as path from 'path';
 import { promisify } from 'util';
 
-import { answer, newNotebook, run } from './notebook';
+import {
+  answer,
+  currentPath,
+  IN_NOTEBOOK,
+  newNotebook,
+  run,
+  runFirstCell,
+  test,
+  waitForSave
+} from './notebook';
 
 // With the oldest supported JupyterLab, the CI runs only the tests with @smoke.
 
@@ -55,9 +64,7 @@ async function callTool(
   args: object
 ): Promise<any> {
   const agent = path.resolve(__dirname, '..', 'agent.py');
-  const notebook = await page.evaluate(
-    () => (window.jupyterapp.shell.currentWidget as any).context.path
-  );
+  const notebook = await currentPath(page);
   const request = JSON.stringify({ ...args, notebook });
   const { stdout } = await promisify(execFile)('python', [
     agent,
@@ -65,6 +72,21 @@ async function callTool(
     request
   ]);
   return JSON.parse(stdout);
+}
+
+/** JupyterLab opens the tabs again that are in the saved layout. */
+async function saveAndReload(
+  page: IJupyterLabPageFixture,
+  tab: string
+): Promise<void> {
+  const saved = (): Promise<string> =>
+    page.evaluate(async () => {
+      const { commands, serviceManager } = window.jupyterapp;
+      await commands.execute('docmanager:save-all');
+      return JSON.stringify(await serviceManager.workspaces.fetch('default'));
+    });
+  await (IN_NOTEBOOK ? saved() : expect.poll(saved).toContain(tab));
+  await page.reload({ waitForIsReady: false });
 }
 
 /** Suggests other code for the first cell, and returns the cell. */
@@ -98,8 +120,7 @@ const assumption = (page: IJupyterLabPageFixture): Locator =>
 test.describe('An answer in a notebook', () => {
   test.beforeEach(async ({ page, tmpPath }) => {
     await newNotebook(page, tmpPath);
-    await page.notebook.setCell(0, 'code', LOAD);
-    await page.notebook.run();
+    await runFirstCell(page, LOAD);
   });
 
   test('shows what it assumes with a count from the data @smoke', async ({
@@ -144,10 +165,7 @@ test.describe('An answer in a notebook', () => {
 
   test('counts again when the person runs all cells', async ({ page }) => {
     await answer(page, REQUEST);
-    await page.notebook.setCell(0, 'code', 'waits = [120, 30, 0.5]');
-    await page.evaluate(() =>
-      window.jupyterapp.commands.execute('notebook:run-all-cells')
-    );
+    await runFirstCell(page, 'waits = [120, 30, 0.5]');
     await expect(assumption(page)).toContainText('1 of 3 waits are below 1');
   });
 
@@ -315,7 +333,7 @@ test('An answer without metadata has the same choices', async ({
     },
     [TYPED, `${LOAD}\nsum(waits) / len(waits)`]
   );
-  await page.notebook.run();
+  await run(page, 'notebook:run-all-cells', {});
   await page
     .getByRole('button', { name: 'Change the assumption: the typical wait' })
     .click();
@@ -334,8 +352,7 @@ test.describe('An answer after a restart', () => {
     tmpPath
   }) => {
     await newNotebook(page, tmpPath);
-    await page.notebook.setCell(0, 'code', LOAD);
-    await page.notebook.run();
+    await runFirstCell(page, LOAD);
     await answer(page, REQUEST);
     await page.evaluate(() =>
       (
@@ -608,8 +625,7 @@ test.describe('A split question with its tasks as cells', () => {
 
   test.beforeEach(async ({ page, tmpPath }) => {
     await newNotebook(page, tmpPath);
-    await page.notebook.setCell(0, 'code', 'rows = [0]\nnumber = "mine"');
-    await page.notebook.run();
+    await runFirstCell(page, 'rows = [0]\nnumber = "mine"');
     const { question_id } = await run(page, 'groundwork:split', {
       question: 'Which numbers are even?',
       instructions: 'Is {task} even?',
@@ -759,14 +775,7 @@ test.describe('A task whose agent cannot go on', () => {
   });
 
   test('has the reason after a reload of the page', async ({ page }) => {
-    const saved = (): Promise<string> =>
-      page.evaluate(async () => {
-        const { commands, serviceManager } = window.jupyterapp;
-        await commands.execute('docmanager:save-all');
-        return JSON.stringify(await serviceManager.workspaces.fetch('default'));
-      });
-    await expect.poll(saved).toContain('notebook:');
-    await page.reload({ waitForIsReady: false });
+    await saveAndReload(page, 'notebook:');
     // JupyterLab opens the notebook of the test in two tabs after a reload.
     await expect(page.locator('.groundwork-summary:visible')).toContainText(
       '1 task is stuck.'
@@ -912,21 +921,16 @@ test.describe('The messages of the agents', () => {
   test('tell who reads a message, also in a low window', async ({ page }) => {
     await page.setViewportSize({ width: 720, height: 450 });
     await page.getByRole('button', { name: 'All messages' }).click();
-    await page.getByRole('button', { name: '1: an agent is working' }).click();
+    const tab = page.locator('.groundwork-talk');
+    await tab.getByRole('button', { name: '1: an agent is working' }).click();
     await expect(
       page.getByText('The agent of 1 works now, and reads this with its next')
     ).toBeInViewport({ ratio: 1 });
   });
 
   test('are open after a reload of the page @smoke', async ({ page }) => {
-    const saved = () =>
-      page.evaluate(async () => {
-        const { commands, serviceManager } = window.jupyterapp;
-        await commands.execute('docmanager:save-all');
-        return JSON.stringify(await serviceManager.workspaces.fetch('default'));
-      });
-    await expect.poll(saved).toContain('groundwork-messages:');
-    await page.reload({ waitForIsReady: false });
+    test.skip(IN_NOTEBOOK, 'Jupyter Notebook does not save its side bars.');
+    await saveAndReload(page, 'groundwork-messages:');
     await expect(page.getByRole('tab', { name: /^Agents: / })).toBeVisible();
   });
 });
@@ -971,11 +975,11 @@ test('A link opens the notebook of the answer that another one builds on @smoke'
   page,
   tmpPath
 }) => {
+  test.skip(IN_NOTEBOOK, 'Jupyter Notebook opens it in another page.');
   await newNotebook(page, tmpPath);
   const id = await answer(page, { question: 'Which file?', cells: ['1'] });
-  const first = await page.evaluate(
-    () => (window.jupyterapp.shell.currentWidget as any).context.path
-  );
+  const first = await currentPath(page);
+  await waitForSave(page);
   await newNotebook(page, tmpPath);
   await answer(page, {
     question: 'How many rows?',
@@ -994,11 +998,13 @@ test('An agent reads a closed notebook without a tab', async ({
 }) => {
   await newNotebook(page, tmpPath);
   const id = await answer(page, { question: 'Which file?', cells: ['1'] });
-  const notebook = await page.evaluate(
-    () => (window.jupyterapp.shell.currentWidget as any).context.path
-  );
-  await page.notebook.save();
-  await page.notebook.close();
+  const notebook = await currentPath(page);
+  await waitForSave(page);
+  if (IN_NOTEBOOK) {
+    await newNotebook(page, tmpPath);
+  } else {
+    await run(page, 'application:close', {});
+  }
   const { answers } = await run(page, 'groundwork:read', { notebook });
   const tab = page.getByRole('tab', { name: path.basename(notebook) });
   expect([answers[0].answer_id, await tab.count()]).toEqual([id, 0]);
@@ -1010,9 +1016,8 @@ test('The side bar lists the answers of two notebooks with their links', async (
 }) => {
   await newNotebook(page, tmpPath);
   const id = await answer(page, { question: 'Which file?', cells: ['1'] });
-  const first = await page.evaluate(
-    () => (window.jupyterapp.shell.currentWidget as any).context.path
-  );
+  const first = await currentPath(page);
+  await waitForSave(page);
   await newNotebook(page, tmpPath);
   await answer(page, {
     question: 'How many rows?',
@@ -1068,8 +1073,7 @@ test('Code that an agent tries does not change the data', async ({
   tmpPath
 }) => {
   await newNotebook(page, tmpPath);
-  await page.notebook.setCell(0, 'code', 'waits = [120, 30]');
-  await page.notebook.run();
+  await runFirstCell(page, 'waits = [120, 30]');
   const attempt = (code: string): Promise<{ output: string }> =>
     page.evaluate(
       code =>

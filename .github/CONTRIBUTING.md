@@ -38,6 +38,12 @@ jlpm playwright install chromium --only-shell
 jlpm test
 ```
 
+To run them in Jupyter Notebook, install `notebook` and set `UI_TEST_APP`:
+
+```bash
+UI_TEST_APP=notebook jlpm test
+```
+
 The pre-commit hook runs the linters on the files that you commit. If it fixes a file, stage that file and commit again.
 
 ## Before you open a pull request

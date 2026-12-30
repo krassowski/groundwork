@@ -1,7 +1,7 @@
 import type { IJupyterLabPageFixture } from '@jupyterlab/galata';
-import { expect, test } from '@jupyterlab/galata';
+import { expect } from '@jupyterlab/galata';
 
-import { answer, newNotebook, run } from './notebook';
+import { answer, newNotebook, run, runFirstCell, test } from './notebook';
 
 /** The extension has its own code for R, and none for Bash. */
 const LANGUAGES = [
@@ -51,8 +51,7 @@ for (const each of LANGUAGES) {
       const kernel = await kernelOf(page, each.language);
       test.skip(!kernel && !process.env.CI, 'The kernel is not installed.');
       await newNotebook(page, tmpPath, kernel!);
-      await page.notebook.setCell(0, 'code', each.load);
-      await page.notebook.run();
+      await runFirstCell(page, each.load);
     });
 
     test('an assumption has the numbers of the data', async ({ page }) => {

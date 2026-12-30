@@ -21,3 +21,8 @@ folders = [str(Path(__file__).parent), os.environ.get("JUPYTER_PATH")]
 os.environ["JUPYTER_PATH"] = os.pathsep.join(filter(None, folders))
 
 c.LabApp.user_settings_dir = mkdtemp(prefix="galata-settings-")  # noqa: F821
+
+# Jupyter Notebook takes the folders of the settings and of the workspaces from both apps.
+c.JupyterNotebookApp.expose_app_in_browser = True  # noqa: F821
+c.JupyterNotebookApp.user_settings_dir = c.LabApp.user_settings_dir  # noqa: F821
+c.JupyterNotebookApp.workspaces_dir = c.LabApp.workspaces_dir  # noqa: F821
