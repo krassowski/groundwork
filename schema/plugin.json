@@ -19,6 +19,17 @@
     ]
   },
   "jupyter.lab.menus": {
+    "main": [
+      {
+        "id": "jp-mainmenu-view",
+        "items": [
+          {
+            "command": "groundwork:show-panel",
+            "rank": 6
+          }
+        ]
+      }
+    ],
     "context": [
       {
         "command": "groundwork:ask-about-file",

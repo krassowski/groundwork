@@ -24,6 +24,9 @@ const SUMMARY_COMMAND = 'groundwork:write-summary';
 
 export const LIST_COMMAND = 'groundwork:show-agents';
 
+/** For the View menu, where JupyterLab lists its own panels. */
+const PANEL_COMMAND = 'groundwork:show-panel';
+
 export interface ISidePanelOptions {
   app: JupyterFrontEnd;
   tracker: INotebookTracker;
@@ -203,6 +206,17 @@ export function addSidePanel(options: ISidePanelOptions): () => void {
   };
 
   let panel: Promise<AgentsPanel> | undefined;
+  app.commands.addCommand(PANEL_COMMAND, {
+    label: trans.__('Agents and Answers'),
+    describedBy: { args: { type: 'object', properties: {} } },
+    isVisible: options.isShown,
+    execute: async () => {
+      const widget = await panel;
+      if (widget) {
+        app.shell.activateById(widget.id);
+      }
+    }
+  });
   app.commands.addCommand(LIST_COMMAND, {
     label: trans.__('Show the List of Agents'),
     caption: trans.__('Show the agents of all open notebooks in the side bar'),

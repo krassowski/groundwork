@@ -5,6 +5,7 @@
 ### Added
 
 - Assumptions about scaling, such as whether each variable counts the same, have an icon of their own, `scale`.
+- The View menu has the panel "Agents and Answers".
 
 ### Changed
 

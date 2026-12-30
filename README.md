@@ -100,7 +100,7 @@ A task can also be a whole analysis:
 - Click the name of a subagent to write to it.
 - Point at a subagent to stop or resume it. You can also stop all of them.
 
-The robot icon in the left side bar opens a list of your questions, their agents, and the answers of all notebooks in the folder. In Jupyter Notebook, choose View → Left Sidebar → Show Agents and Answers.
+The robot icon in the left side bar opens a list of your questions, their agents, and the answers of all notebooks in the folder. In Jupyter Notebook, choose View → Agents and Answers.
 
 ## Ask from the notebook
 

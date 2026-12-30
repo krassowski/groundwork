@@ -1141,6 +1141,19 @@ test('The side bar keeps the agents in view below many questions', async ({
   ).toBeInViewport();
 });
 
+test('The View menu opens the list of agents @smoke', async ({
+  page,
+  tmpPath
+}) => {
+  await newNotebook(page, tmpPath);
+  const item = (name: string): Locator =>
+    page.getByRole('menuitem', { name, exact: true });
+  await item('View').click();
+  await expect(item('Agents and Answers')).toBeVisible();
+  await item('Agents and Answers').click();
+  await expect(page.locator('#groundwork-agents')).toBeVisible();
+});
+
 test('Each setting has a control @smoke', async ({ page }) => {
   await page.evaluate(() =>
     window.jupyterapp.commands.execute('settingeditor:open', {

@@ -5,11 +5,13 @@ import { CommandRegistry } from '@lumino/commands';
 import { Signal } from '@lumino/signaling';
 import { Widget } from '@lumino/widgets';
 
+import schema from '../../schema/plugin.json';
 import { addSidePanel } from '../sidePanel';
 import { writeSplit, writeTask } from '../tasks';
 import { FakePanel } from './fakes';
 
 const SHOW = 'groundwork:show-agents';
+const SHOW_PANEL = 'groundwork:show-panel';
 
 describe('the side bar', () => {
   let commands: CommandRegistry;
@@ -78,6 +80,18 @@ describe('the side bar', () => {
   it('opens with the list of the agents', async () => {
     await commands.execute(SHOW);
     expect(shell.activateById).toHaveBeenCalledWith(panels()[0].id);
+  });
+
+  it('opens from the View menu', async () => {
+    const [{ items }] = schema['jupyter.lab.menus'].main;
+    await commands.execute(items[0].command);
+    expect(shell.activateById).toHaveBeenCalledWith(panels()[0].id);
+  });
+
+  it('is not in the View menu when the person turned it off', () => {
+    isShown = false;
+    update();
+    expect(commands.isVisible(SHOW_PANEL)).toBe(false);
   });
 
   it('has no command for the list when the person turned it off', () => {
