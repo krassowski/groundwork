@@ -17,10 +17,10 @@ describe('iconLabels', () => {
     nullTranslator.load('whybook_groundwork')
   );
 
-  it.each([['threshold', 'Cut-offs and limits']])(
-    'explains the icon "%s" as "%s"',
-    (name, label) => {
-      expect(labels[name]).toBe(label);
-    }
-  );
+  it.each([
+    ['threshold', 'Cut-offs and limits'],
+    ['regulation', 'Laws and regulations']
+  ])('explains the icon "%s" as "%s"', (name, label) => {
+    expect(labels[name]).toBe(label);
+  });
 });

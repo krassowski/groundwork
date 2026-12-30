@@ -115,7 +115,7 @@ IconName = Literal[
     "cause",
     "model",
     "chance",
-    "law",
+    "regulation",
 ]
 
 

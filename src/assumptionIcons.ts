@@ -9,7 +9,6 @@ import definitionSvg from '../style/icons/assumptions/definition.svg';
 import duplicateSvg from '../style/icons/assumptions/duplicate.svg';
 import errorSvg from '../style/icons/assumptions/error.svg';
 import filterSvg from '../style/icons/assumptions/filter.svg';
-import lawSvg from '../style/icons/assumptions/law.svg';
 import matchSvg from '../style/icons/assumptions/match.svg';
 import measurementSvg from '../style/icons/assumptions/measurement.svg';
 import missingSvg from '../style/icons/assumptions/missing.svg';
@@ -18,6 +17,7 @@ import moneySvg from '../style/icons/assumptions/money.svg';
 import outlierSvg from '../style/icons/assumptions/outlier.svg';
 import peopleSvg from '../style/icons/assumptions/people.svg';
 import placeSvg from '../style/icons/assumptions/place.svg';
+import regulationSvg from '../style/icons/assumptions/regulation.svg';
 import sampleSvg from '../style/icons/assumptions/sample.svg';
 import scaleSvg from '../style/icons/assumptions/scale.svg';
 import sourceSvg from '../style/icons/assumptions/source.svg';
@@ -73,7 +73,10 @@ export const ASSUMPTION_ICONS = {
   cause: new LabIcon({ name: 'groundwork:cause', svgstr: causeSvg }),
   model: new LabIcon({ name: 'groundwork:model', svgstr: modelSvg }),
   chance: new LabIcon({ name: 'groundwork:chance', svgstr: chanceSvg }),
-  law: new LabIcon({ name: 'groundwork:law', svgstr: lawSvg })
+  regulation: new LabIcon({
+    name: 'groundwork:regulation',
+    svgstr: regulationSvg
+  })
 };
 
 export type IconName = keyof typeof ASSUMPTION_ICONS;
@@ -110,6 +113,6 @@ export function iconLabels(trans: TranslationBundle): Record<IconName, string> {
     cause: trans.__('Causes'),
     model: trans.__('The model'),
     chance: trans.__('Chance'),
-    law: trans.__('Laws and rules')
+    regulation: trans.__('Laws and regulations')
   };
 }

@@ -15,7 +15,7 @@
 - The kernel of a task that has its own notebook now stays for 60 minutes without work. In 0.1.0, it shut down after one minute. "Minutes before an idle kernel of a task shuts down" changes this.
 - When you open the notebook of a task, the variables of its subagent are now there. In 0.1.0, the kernel shut down when you opened it.
 - The tiles of tasks now have icons, such as two checks for a finding that you checked. In 0.1.0, they had characters.
-- The icon `rule` of an assumption is now called `law`. An assumption with the old name shows a bullet.
+- The icon `rule` of an assumption is now called `regulation`. An assumption with the old name shows a bullet.
 
 ### Fixed
 
