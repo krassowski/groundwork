@@ -4,7 +4,7 @@ import { Context } from '@jupyterlab/docregistry';
 import type { INotebookModel, NotebookPanel } from '@jupyterlab/notebook';
 import { NotebookWidgetFactory } from '@jupyterlab/notebook';
 import type { IRenderMimeRegistry } from '@jupyterlab/rendermime';
-import type { ServiceManager } from '@jupyterlab/services';
+import type { Kernel, ServiceManager } from '@jupyterlab/services';
 import type { ISignal } from '@lumino/signaling';
 import { Signal } from '@lumino/signaling';
 
@@ -14,11 +14,19 @@ import { StuckError } from './stuck';
 
 const KERNEL_TIMEOUT = 40_000;
 
-/** How long a notebook keeps its kernel without work, in milliseconds. */
-const IDLE_TIMEOUT = 60_000;
+/**
+ * In milliseconds. A notebook closes after this time without work, because
+ * another page can change its file. Its kernel goes on.
+ */
+const OPEN_TIMEOUT = 60_000;
 
-interface IOpenNotebook {
-  panel: Promise<NotebookPanel>;
+const CHECK_INTERVAL = 15_000;
+
+interface IBackgroundNotebook {
+  /** Missing while only the kernel of the notebook runs. */
+  panel?: Promise<NotebookPanel>;
+  /** The ID of the session that keeps the kernel. */
+  session?: string;
   busy: number;
   idleSince: number;
   /** Its kernel stays only until another task needs one. */
@@ -55,9 +63,9 @@ export class BackgroundNotebooks {
     kernel?: { name: string }
   ): Promise<T> {
     return this._waits.do(path, async signal => {
-      const entry = await this._acquire(path, kernel, signal);
+      const entry = await this._acquire(path, signal);
       try {
-        const panel = await entry.panel;
+        const panel = await (entry.panel ??= this._open(path, entry, kernel));
         signal.throwIfAborted();
         return await run(panel);
       } finally {
@@ -77,8 +85,8 @@ export class BackgroundNotebooks {
     const panel = await this._notebooks.get(path)?.panel;
     if (panel) {
       stopCode(panel);
-      await this.close(path);
     }
+    await this.close(path);
   }
 
   /** Keep a notebook open until its code ends, and then save it. */
@@ -90,8 +98,11 @@ export class BackgroundNotebooks {
     entry.busy += 1;
     try {
       await ended.catch(() => undefined);
-      await saveDocument((await entry.panel).context);
-      this._saved.emit(path);
+      const panel = await entry.panel;
+      if (panel) {
+        await saveDocument(panel.context);
+        this._saved.emit(path);
+      }
     } finally {
       this._release(entry);
     }
@@ -105,6 +116,7 @@ export class BackgroundNotebooks {
     }
   }
 
+  /** Close a notebook, and shut its kernel down unless another page uses it. */
   async close(path: string): Promise<void> {
     const entry = this._notebooks.get(path);
     await this.settled(path);
@@ -115,9 +127,8 @@ export class BackgroundNotebooks {
 
   private async _acquire(
     path: string,
-    kernel: { name: string } | undefined,
     signal: AbortSignal
-  ): Promise<IOpenNotebook> {
+  ): Promise<IBackgroundNotebook> {
     const deadline = performance.now() + KERNEL_TIMEOUT;
     for (;;) {
       signal.throwIfAborted();
@@ -128,10 +139,9 @@ export class BackgroundNotebooks {
         return known;
       }
       if (!known && this._notebooks.size < this._options.limit()) {
-        const panel = this._load(path, kernel);
-        const entry = { panel, busy: 1, idleSince: 0, isFinished: false };
-        entry.panel.catch(() => this._notebooks.delete(path));
+        const entry = { busy: 1, idleSince: 0, isFinished: false };
         this._notebooks.set(path, entry);
+        this._closeWhenIdle(path, entry);
         return entry;
       }
       if (performance.now() > deadline) {
@@ -144,7 +154,7 @@ export class BackgroundNotebooks {
     }
   }
 
-  private _release(entry: IOpenNotebook): void {
+  private _release(entry: IBackgroundNotebook): void {
     entry.busy -= 1;
     entry.idleSince = performance.now();
     this._changed.emit();
@@ -179,6 +189,31 @@ export class BackgroundNotebooks {
       const timer = setTimeout(done, 1000);
       this._changed.connect(done);
     });
+  }
+
+  private async _open(
+    path: string,
+    entry: IBackgroundNotebook,
+    kernel?: { name: string }
+  ): Promise<NotebookPanel> {
+    try {
+      const panel = await this._load(path, kernel);
+      const { sessionContext } = panel;
+      entry.session = sessionContext.session?.id ?? entry.session;
+      sessionContext.sessionChanged.connect((_, { newValue }) => {
+        // When the notebook closes, the session goes on.
+        if (!sessionContext.isDisposed) {
+          entry.session = newValue?.id;
+        }
+      });
+      return panel;
+    } catch (reason) {
+      entry.panel = undefined;
+      if (!entry.session) {
+        this._notebooks.delete(path);
+      }
+      throw reason;
+    }
   }
 
   private async _load(
@@ -221,55 +256,100 @@ export class BackgroundNotebooks {
         `JupyterLab cannot read ${path}. Ask the person to repair or to delete the file.`
       );
     }
-    this._closeWhenIdle(path);
     return panel;
   }
 
-  /** Free the memory of the kernels after the last task. */
-  private _closeWhenIdle(path: string): void {
+  private _closeWhenIdle(path: string, entry: IBackgroundNotebook): void {
     const timer = setInterval(() => {
-      const entry = this._notebooks.get(path);
-      if (!entry) {
+      if (this._notebooks.get(path) !== entry) {
         clearInterval(timer);
-      } else if (
-        entry.busy === 0 &&
-        performance.now() - entry.idleSince > IDLE_TIMEOUT
-      ) {
-        void this.close(path);
+      } else {
+        void this._closeIfIdle(path, entry);
       }
-    }, IDLE_TIMEOUT / 4);
+    }, CHECK_INTERVAL);
   }
 
-  private async _close(path: string, entry: IOpenNotebook): Promise<void> {
+  private async _closeIfIdle(
+    path: string,
+    entry: IBackgroundNotebook
+  ): Promise<void> {
+    if (entry.busy > 0 || performance.now() - entry.idleSince < OPEN_TIMEOUT) {
+      return;
+    }
+    if (entry.session && !(await this._isTimeOver(entry))) {
+      await this._closePanel(path, entry);
+    } else if (entry.busy === 0) {
+      await this.close(path);
+    }
+  }
+
+  /** Whether the kernel had no work for longer than the setting allows. */
+  private async _isTimeOver(entry: IBackgroundNotebook): Promise<boolean> {
+    const limit = this._options.kernelMinutes() * 60_000;
+    if (limit === 0 || performance.now() - entry.idleSince < limit) {
+      return false;
+    }
+    // Another page can use the kernel too.
+    const used = (await this._kernelOf(entry))?.last_activity;
+    return !used || Date.now() - Date.parse(used) >= limit;
+  }
+
+  /** Closes the notebook, while its kernel goes on. */
+  private async _closePanel(
+    path: string,
+    entry: IBackgroundNotebook
+  ): Promise<void> {
+    const panel = await entry.panel;
+    if (panel?.context.model.dirty) {
+      await saveDocument(panel.context);
+      this._saved.emit(path);
+    }
+    if (panel && !panel.isDisposed && entry.busy === 0) {
+      entry.panel = undefined;
+      panel.dispose();
+      panel.context.dispose();
+    }
+  }
+
+  private async _close(
+    path: string,
+    entry: IBackgroundNotebook
+  ): Promise<void> {
     try {
       const panel = await entry.panel;
-      const { context, sessionContext } = panel;
-      if (context.model.dirty) {
-        await saveDocument(context);
-        this._saved.emit(path);
+      const kernel = await this._kernelOf(entry);
+      // The notebook has a connection of its own.
+      const isShared = (kernel?.connections ?? 0) > (panel ? 1 : 0);
+      if (!isShared && !this._options.isInTab(path)) {
+        if (panel) {
+          // Also shuts down a kernel that is still starting.
+          await panel.sessionContext.shutdown();
+        } else if (kernel) {
+          await this._options.manager.sessions.shutdown(entry.session!);
+        }
       }
-      const kernel = sessionContext.session?.kernel?.id;
-      if (!this._options.isInTab(path) && !(await this._isShared(kernel))) {
-        await sessionContext.shutdown();
-      }
-      panel.dispose();
-      context.dispose();
+      await this._closePanel(path, entry);
     } finally {
       this._notebooks.delete(path);
       this._changed.emit();
     }
   }
 
-  /** Whether another page, such as one with the notebook, uses the kernel. */
-  private async _isShared(id: string | undefined): Promise<boolean> {
-    const { kernels } = this._options.manager;
-    await kernels.refreshRunning();
-    const model = [...kernels.running()].find(each => each.id === id);
-    return (model?.connections ?? 0) > 1;
+  /** The kernel as the server has it now. */
+  private async _kernelOf(
+    entry: IBackgroundNotebook
+  ): Promise<Kernel.IModel | undefined> {
+    const { kernels, sessions } = this._options.manager;
+    await Promise.all([kernels.refreshRunning(), sessions.refreshRunning()]);
+    const session = [...sessions.running()].find(
+      ({ id }) => id === entry.session
+    );
+    // The list of sessions does not follow the connections of a kernel.
+    return [...kernels.running()].find(({ id }) => id === session?.kernel?.id);
   }
 
   private _changed = new Signal<this, void>(this);
-  private _notebooks = new Map<string, IOpenNotebook>();
+  private _notebooks = new Map<string, IBackgroundNotebook>();
   private _saved = new Signal<this, string>(this);
   /** By the path of the notebook. */
   private _waits = new StoppableWork();
@@ -284,6 +364,8 @@ export namespace BackgroundNotebooks {
     mimeTypeService: IEditorMimeTypeService;
     /** How many notebooks can have a kernel at the same time. */
     limit: () => number;
+    /** How long a kernel stays without work. With 0, there is no limit. */
+    kernelMinutes: () => number;
     isInTab: (path: string) => boolean;
   }
 }

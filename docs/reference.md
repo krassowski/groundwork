@@ -97,6 +97,10 @@ In the chat of the notebook, the message of a question has `groundwork` in its m
 - The button that interrupts the kernel stops the code of the tasks too, once the function of a library that runs at that moment ends.
 - When you run a cell of a task yourself, it reads and sets the variables of your notebook, like any other cell. Start with the first cell of the task, which has its setup. "Run All Cells", and a program such as papermill, run the tasks in the same way, one after another. The buttons "Run again" and "Run their code again" give each task its own variables, as for its agent.
 
+## Tasks in their own notebooks
+
+- The kernel of a task that has its own notebook shuts down after 60 minutes without work. "Minutes before an idle kernel of a task shuts down" changes this. It shuts down earlier when you stop the subagent, or when another task needs its place. The next code of the subagent then runs in a new kernel, after the cells of the notebook.
+
 ## Restarts and older answers
 
 - After a restart of the kernel, a new answer first runs the cells above it. When one of the answers above failed before, only its cells above the error run, unless the new answer builds on it. When a cell above fails, "Run only this answer" goes on without it.
@@ -142,7 +146,7 @@ With jupyter-server-documents:
 - When two pages, or a page and a console, use one kernel, only the one that connected last gets its replies. The other page has no completions, the code of an answer does not run there, and the other console runs no code. To use that page or console again, reload the page or open the console again.
 - After you give the notebook another kernel, reload the page. Without that, the first cells do not run.
 - "Run All Cells" goes on after an error. The cells of an answer still stop at it.
-- The kernel of a task that has its own notebook shuts down after a minute without work, even when another page shows that notebook.
+- The kernel of a task that has its own notebook shuts down after the time in the settings, even when another page shows that notebook.
 
 With jupyter-server-nbmodel, an answer from the last second before the server stops can be missing in the file.
 

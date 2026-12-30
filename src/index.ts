@@ -159,6 +159,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
       startOthersAfter: 30,
       agentMessages: true,
       backgroundKernels: 4,
+      kernelMinutes: 60,
       agentsPanel: true,
       launcherTile: true,
       tellChanges: true,
@@ -225,6 +226,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
             contentFactory,
             mimeTypeService: editorServices.mimeTypeService,
             limit: () => settings.backgroundKernels,
+            kernelMinutes: () => settings.kernelMinutes,
             isInTab: path => inTab(path) !== undefined
           });
           background.saved.connect((_, path) => {

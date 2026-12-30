@@ -160,6 +160,13 @@
       "maximum": 64,
       "default": 4
     },
+    "kernelMinutes": {
+      "title": "Minutes before an idle kernel of a task shuts down",
+      "description": "A task that has its own notebook also has its own kernel. This setting controls how many minutes the kernel stays after its last code, so that the agent and you can still use its variables. With 0, it stays until another task needs its place. An idle kernel keeps its data in memory. \"Number of tasks that can run code at the same time\" also limits how many idle kernels there are: when another task needs a kernel, an idle one shuts down, and those of finished tasks go first.",
+      "type": "integer",
+      "minimum": 0,
+      "default": 60
+    },
     "tellChanges": {
       "title": "Tell the agent what you changed",
       "description": "You can replace an assumption in an answer with another option. When this setting is on, Groundwork adds a list of these changes to the next message that you send to the agent. Groundwork does not send a message to the agent when you only change an assumption.",

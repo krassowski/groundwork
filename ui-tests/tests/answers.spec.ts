@@ -400,6 +400,40 @@ test.describe('A split question', () => {
     await expect(page.getByText('No agent has started yet.')).toBeVisible();
   });
 
+  test('has a kernel for a task until an hour without work', async ({
+    page
+  }) => {
+    await page.clock.install();
+    const { notebook } = await run(page, 'groundwork:next-task', {
+      question_id
+    });
+    const request = { notebook, question: 'Is it even?', cells: ['number'] };
+    const { answer_id } = await run(page, 'groundwork:write', request);
+    const wait = { answer_id, notebook, milliseconds: 20_000 };
+    await run(page, 'groundwork:wait', wait);
+    /** Of the kernel of the task. Not set when it does not run. */
+    const connections = (): Promise<number | undefined> =>
+      page.evaluate(async path => {
+        const { kernels, sessions } = window.jupyterapp.serviceManager;
+        await sessions.refreshRunning();
+        await kernels.refreshRunning();
+        const session = [...sessions.running()].find(
+          each => each.path === path
+        );
+        return [...kernels.running()].find(
+          ({ id }) => id === session?.kernel?.id
+        )?.connections;
+      }, notebook);
+    await expect
+      .poll(async () => {
+        await page.clock.fastForward('01:30');
+        return connections();
+      })
+      .toBe(0);
+    await page.clock.fastForward('01:00:00');
+    await expect.poll(connections).toBeUndefined();
+  });
+
   test('has its agents in the list of the side bar', async ({ page }) => {
     await run(page, 'groundwork:next-task', { question_id });
     await run(page, 'groundwork:show-agents', {});
@@ -1065,7 +1099,7 @@ test('Each setting has a control @smoke', async ({ page }) => {
   const form = page.locator('.jp-SettingsForm');
   await expect(form.getByRole('combobox')).toHaveCount(3);
   await expect(form.getByRole('checkbox')).toHaveCount(8);
-  await expect(form.getByRole('spinbutton')).toHaveCount(3);
+  await expect(form.getByRole('spinbutton')).toHaveCount(4);
 });
 
 test('Code that an agent tries does not change the data', async ({

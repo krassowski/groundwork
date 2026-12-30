@@ -1,6 +1,7 @@
 import './silenceYjsWarning';
 
 import { Context } from '@jupyterlab/docregistry';
+import { Signal } from '@lumino/signaling';
 
 import { BackgroundNotebooks } from '../background';
 import { StuckError } from '../stuck';
@@ -26,6 +27,7 @@ jest.mock('@jupyterlab/notebook', () => ({
 class FakeServer {
   /** How many open notebooks use each kernel that runs. */
   connections = new Map<string, number>();
+  activity = new Map<string, number>();
 
   get running(): string[] {
     return [...this.connections.keys()];
@@ -34,15 +36,32 @@ class FakeServer {
   /** JupyterLab connects to the kernel that runs, or starts one. */
   open(path: string): object {
     this._connect(path, 1);
+    this.use(path);
+    // JupyterLab emits this when the kernel shuts down and when the notebook closes.
+    const sessionChanged = new Signal<object, object>({});
+    const sessionContext = {
+      session: { id: path, kernel: { id: path } },
+      sessionChanged,
+      isDisposed: false,
+      shutdown: async () => {
+        await this.shutdown(path);
+        sessionChanged.emit({ newValue: null });
+      }
+    };
     return {
       ...new FakePanel(null, path).context,
       initialize: async () => undefined,
-      sessionContext: {
-        session: { id: path, kernel: { id: path } },
-        shutdown: () => this.shutdown(path)
-      },
-      dispose: () => this._connect(path, -1)
+      sessionContext,
+      dispose: () => {
+        this._connect(path, -1);
+        sessionContext.isDisposed = true;
+        sessionChanged.emit({ newValue: null });
+      }
     };
+  }
+
+  use(path: string): void {
+    this.activity.set(path, Date.now());
   }
 
   shutdown = async (path: string): Promise<void> => {
@@ -53,9 +72,18 @@ class FakeServer {
     const refreshRunning = async (): Promise<void> => undefined;
     const kernels = [...this.connections].map(([id, connections]) => ({
       id,
-      connections
+      connections,
+      last_activity: new Date(this.activity.get(id)!).toISOString()
     }));
-    return { kernels: { refreshRunning, running: () => kernels.values() } };
+    const sessions = this.running.map(id => ({ id, kernel: { id } }));
+    return {
+      kernels: { refreshRunning, running: () => kernels.values() },
+      sessions: {
+        refreshRunning,
+        running: () => sessions.values(),
+        shutdown: this.shutdown
+      }
+    };
   }
 
   private _connect(path: string, change: number): void {
@@ -69,12 +97,14 @@ class FakeServer {
 describe('BackgroundNotebooks', () => {
   let server: FakeServer;
   let limit: number;
+  let minutes: number;
   let contentProviderId: string | undefined;
   let notebooks: BackgroundNotebooks;
 
   beforeEach(() => {
     server = new FakeServer();
     limit = 1;
+    minutes = 10;
     contentProviderId = undefined;
     jest
       .mocked(Context)
@@ -88,8 +118,13 @@ describe('BackgroundNotebooks', () => {
         getWidgetFactory: () => ({ contentProviderId })
       },
       limit: () => limit,
+      kernelMinutes: () => minutes,
       isInTab: () => false
     } as any);
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
   });
 
   const use = (path: string): Promise<void> =>
@@ -141,6 +176,64 @@ describe('BackgroundNotebooks', () => {
     };
     await use('c.ipynb');
     expect(server.running).toEqual(['b.ipynb', 'c.ipynb']);
+  });
+
+  describe('after the last call of an agent', () => {
+    const wait = (minutes: number): Promise<void> =>
+      jest.advanceTimersByTimeAsync(minutes * 60_000);
+
+    beforeEach(async () => {
+      jest.useFakeTimers();
+      await use('a.ipynb');
+    });
+
+    it('close the notebook, whose kernel goes on', async () => {
+      await wait(2);
+      expect([...server.connections]).toEqual([['a.ipynb', 0]]);
+    });
+
+    it('shut the kernel down after the minutes of the setting', async () => {
+      await wait(9);
+      const before = server.running;
+      await wait(2);
+      expect([before, server.running]).toEqual([['a.ipynb'], []]);
+    });
+
+    it('follow a change of the setting for a kernel that runs', async () => {
+      await wait(9);
+      minutes = 20;
+      await wait(9);
+      expect(server.running).toEqual(['a.ipynb']);
+    });
+
+    it('do not shut the kernel down with 0 minutes', async () => {
+      minutes = 0;
+      await wait(20);
+      expect(server.running).toEqual(['a.ipynb']);
+    });
+
+    it('leave a kernel that another page used in the meantime', async () => {
+      await wait(9);
+      server.use('a.ipynb');
+      await wait(9);
+      expect(server.running).toEqual(['a.ipynb']);
+    });
+
+    it('shut down the kernel that had no work for longest for another task', async () => {
+      limit = 2;
+      await wait(3);
+      await use('b.ipynb');
+      await wait(3);
+      await use('c.ipynb');
+      expect(server.running).toEqual(['b.ipynb', 'c.ipynb']);
+    });
+
+    it('shut the kernel down when the person stops the task', async () => {
+      await wait(3);
+      const before = server.running;
+      await notebooks.stop('a.ipynb', 'Stopped.', () => undefined);
+      expect([before, server.running]).toEqual([['a.ipynb'], []]);
+    });
   });
 
   describe('after the person stops the question', () => {

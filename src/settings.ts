@@ -13,6 +13,7 @@ export interface ISettings {
   startOthersAfter: number;
   agentMessages: boolean;
   backgroundKernels: number;
+  kernelMinutes: number;
   agentsPanel: boolean;
   launcherTile: boolean;
   tellChanges: boolean;
