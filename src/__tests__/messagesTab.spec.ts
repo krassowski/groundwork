@@ -256,6 +256,14 @@ describe('the agents of a question', () => {
       });
     });
 
+    it('go to the tasks that are stuck', async () => {
+      talk.write('Peru', { state: 'stuck', finding: undefined });
+      (await link('Show it in the notebook'))!.click();
+      expect(showFinding).toHaveBeenCalledWith(fake.panel, talk.id, {
+        filter: 'stuck'
+      });
+    });
+
     describe('while an agent works for days', () => {
       const pauses = async (): Promise<number> =>
         (await shown()).querySelectorAll('.groundwork-axis-pause').length;

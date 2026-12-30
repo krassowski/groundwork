@@ -229,7 +229,8 @@ function sharedStart(a: string, b: string): number {
 }
 
 interface IFilter {
-  kind: 'look' | 'different' | 'sample' | 'unchecked' | 'double-checked';
+  kind:
+    'look' | 'stuck' | 'different' | 'sample' | 'unchecked' | 'double-checked';
   /** The tasks of a random sample or of a double-check, which stay the same while they are shown. */
   names?: string[];
 }
@@ -237,7 +238,9 @@ interface IFilter {
 function passes(task: ITask, filter: IFilter | null): boolean {
   switch (filter?.kind) {
     case 'look':
-      return tileState(task) === 'look';
+      return needsLook(task);
+    case 'stuck':
+      return task.state === 'stuck';
     case 'different':
       return task.assumed_differently !== undefined;
     case 'sample':
@@ -312,11 +315,9 @@ export function TasksGrid(props: ITasksGridProps): JSX.Element {
   const openNext = (): boolean => {
     const place = listed.findIndex(each => each.name === chosen);
     const others = [...listed.slice(place + 1), ...listed.slice(0, place)];
-    const isNext =
-      filter?.kind === 'unchecked'
-        ? isUnchecked
-        : (each: ITask) => tileState(each) === 'look';
-    const next = others.find(isNext);
+    const next = others.find(
+      filter?.kind === 'unchecked' ? isUnchecked : needsLook
+    );
     if (next) {
       choose(next.name, true);
     }
@@ -575,7 +576,8 @@ function Filters(props: {
   trans: TranslationBundle;
 }): JSX.Element | null {
   const { tasks, filter, onFilter, search, onSearch, trans } = props;
-  const look = tasks.filter(task => tileState(task) === 'look').length;
+  const look = tasks.filter(needsLook).length;
+  const stuck = tasks.filter(({ state }) => state === 'stuck').length;
   const different = tasks.filter(task => task.assumed_differently).length;
   const quiet = uncheckedTasks(tasks).length;
   const unchecked = tasks.filter(isUnchecked).length;
@@ -583,6 +585,9 @@ function Filters(props: {
   const choices: { kind: IFilter['kind']; words: string }[] = [
     ...(look > 0 || filter?.kind === 'look'
       ? [{ kind: 'look' as const, words: trans.__('Need a look') }]
+      : []),
+    ...(stuck > 0 || filter?.kind === 'stuck'
+      ? [{ kind: 'stuck' as const, words: trans.__('Stuck') }]
       : []),
     ...(different > 0 || filter?.kind === 'different'
       ? [
@@ -609,6 +614,7 @@ function Filters(props: {
   }
   const counts = {
     look,
+    stuck,
     different,
     unchecked,
     sample: null,

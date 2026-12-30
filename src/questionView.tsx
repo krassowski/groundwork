@@ -95,8 +95,8 @@ export interface IWantedTask {
   id: string;
   /** Not set when no finding opens. */
   name?: string;
-  /** Lists only the findings that need a look. */
-  filter?: 'look';
+  /** Lists only the findings that need a look, or only the stuck tasks. */
+  filter?: 'look' | 'stuck';
 }
 
 export interface IViewOptions {

@@ -120,6 +120,7 @@ describe('MessagesPanel', () => {
           onShowQuestion={() => undefined}
           onShowFinding={() => undefined}
           onShowLook={() => undefined}
+          onShowStuck={() => undefined}
           onShowDependent={() => undefined}
           rendermime={{} as any}
           trans={trans}
@@ -617,10 +618,10 @@ describe('MessagesPanel', () => {
     });
 
     it('goes to the tasks in the notebook', async () => {
-      const onShowLook = jest.fn();
-      await draw({ onShowLook });
+      const onShowStuck = jest.fn();
+      await draw({ onShowStuck });
       await click('Show it in the notebook');
-      expect(onShowLook).toHaveBeenCalled();
+      expect(onShowStuck).toHaveBeenCalled();
     });
 
     it('tells why at its agent', async () => {

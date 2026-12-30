@@ -63,6 +63,7 @@ describe('MessagesView', () => {
           onShowQuestion={() => undefined}
           onShowFinding={() => undefined}
           onShowLook={() => undefined}
+          onShowStuck={() => undefined}
           onShowDependent={() => undefined}
           onShowList={null}
           rendermime={{} as any}

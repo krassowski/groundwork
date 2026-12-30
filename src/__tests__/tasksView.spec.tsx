@@ -104,6 +104,10 @@ describe('TasksGrid', () => {
   };
   const click = (text: string): Promise<void> =>
     act(async () => button(text)!.click());
+  const names = (): (string | null)[] =>
+    [...host.querySelectorAll('.groundwork-tile-name')].map(
+      each => each.textContent
+    );
   const clickTile = (state: TileState): Promise<void> =>
     act(async () =>
       host.querySelector<HTMLElement>(`[data-state="${state}"]`)!.click()
@@ -778,6 +782,31 @@ describe('TasksGrid', () => {
     it('has them among the tiles that need a look', () => {
       draw({ tasks });
       expect(button('Chile')!.dataset.state).toBe('look');
+    });
+
+    it('does not count them among the findings that need a look', () => {
+      draw({ tasks: [...tasks, task('Togo', { ...done, look: true })] });
+      expect(button('Need a look')!.textContent).toBe('Need a look 1');
+    });
+
+    it('can show only them', async () => {
+      draw({ tasks });
+      await click('Stuck');
+      expect(names()).toEqual(['Chile', 'Peru']);
+    });
+
+    it('lists them for another place', async () => {
+      draw({ tasks });
+      draw({ tasks, wanted: { filter: 'stuck' } });
+      await act(async () => undefined);
+      expect(names()).toEqual(['Chile', 'Peru']);
+    });
+
+    it('does not open one after a decision about a finding', async () => {
+      draw({ tasks: [...tasks, task('Togo', done)] });
+      await click('Togo');
+      await click('It is right');
+      expect(button('Togo')!.getAttribute('aria-pressed')).toBe('true');
     });
 
     it('has the reason in the tooltip of a tile', () => {

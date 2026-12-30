@@ -78,6 +78,7 @@ export interface IMessagesPanelProps {
   onShowFinding: (name: string) => void;
   /** Shows the findings that need a look, below the question. */
   onShowLook: () => void;
+  onShowStuck: () => void;
   onShowDependent: (dependent: IDependent) => void;
   rendermime: IRenderMimeRegistry;
   trans: TranslationBundle;
@@ -268,12 +269,12 @@ export const MessagesPanel = React.memo(function MessagesPanel(
 
 /** The notebook has the button that gives the tasks to other agents. */
 function Stuck(props: IPieceProps): JSX.Element | null {
-  const { data, onShowLook, trans } = props;
+  const { data, onShowStuck, trans } = props;
   const stuck = data.tasks.filter(({ state }) => state === 'stuck');
   return stuck.length === 0 ? null : (
     <p>
       <StuckTasks tasks={stuck} trans={trans} />
-      <LinkButton onClick={onShowLook}>
+      <LinkButton onClick={onShowStuck}>
         {trans._n(
           'Show it in the notebook',
           'Show them in the notebook',
