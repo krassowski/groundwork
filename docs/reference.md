@@ -100,6 +100,7 @@ In the chat of the notebook, the message of a question has `groundwork` in its m
 ## Tasks in their own notebooks
 
 - The kernel of a task that has its own notebook shuts down after 60 minutes without work. "Minutes before an idle kernel of a task shuts down" changes this. It shuts down earlier when you stop the subagent, or when another task needs its place. The next code of the subagent then runs in a new kernel, after the cells of the notebook.
+- When you open the notebook of a task, it connects to this kernel, so you can use its variables. From then on, the kernel stays until you shut it down, as for your other notebooks.
 
 ## Restarts and older answers
 

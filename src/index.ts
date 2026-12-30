@@ -226,8 +226,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
             contentFactory,
             mimeTypeService: editorServices.mimeTypeService,
             limit: () => settings.backgroundKernels,
-            kernelMinutes: () => settings.kernelMinutes,
-            isInTab: path => inTab(path) !== undefined
+            kernelMinutes: () => settings.kernelMinutes
           });
           background.saved.connect((_, path) => {
             const context = inTab(path)?.context;
@@ -997,7 +996,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
       const folder = PathExt.dirname(from.context.localPath);
       const path = PathExt.join(folder, task.notebook);
       void load()
-        .then(({ background }) => background.close(path))
+        .then(({ background }) => background.handOver(path))
         .then(() => documents.openOrReveal(path, 'Notebook'));
     };
 
@@ -1016,6 +1015,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
       }
       ready = modules;
       const { answers, autoStart, background, coordinator, prompts } = modules;
+      void background.handOver(panel.context.localPath);
       const runTask = async (
         from: NotebookPanel,
         question: string,

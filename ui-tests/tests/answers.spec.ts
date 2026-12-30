@@ -477,6 +477,42 @@ test.describe('A split question', () => {
     ).toBeVisible();
   });
 
+  test('opens the notebook of a task with the variables of its agent @smoke', async ({
+    page
+  }) => {
+    const { task, notebook } = await run(page, 'groundwork:next-task', {
+      question_id
+    });
+    const code = 'even = number % 2 == 0\neven';
+    const request = { notebook, question: 'Is it even?', cells: [code] };
+    const { answer_id } = await run(page, 'groundwork:write', request);
+    const wait = { answer_id, notebook, milliseconds: 20_000 };
+    await run(page, 'groundwork:wait', wait);
+    const result = { question_id, task, finding: '1 is odd', needs_look: true };
+    await run(page, 'groundwork:finish-task', result);
+    await page.getByRole('button', { name: '1: needs a look' }).click();
+    const opened = IN_NOTEBOOK ? page.waitForEvent('popup') : page;
+    await page.getByRole('button', { name: 'Open its notebook' }).click();
+    const tab = await opened;
+    await tab.waitForFunction(path => {
+      const widget = window.jupyterapp?.shell.currentWidget as any;
+      const isReady = widget?.context?.path === path && widget.context.isReady;
+      return isReady && widget.sessionContext.session?.kernel;
+    }, notebook);
+    await tab.evaluate(async () => {
+      const { commands, shell } = window.jupyterapp;
+      const { content } = shell.currentWidget as any;
+      const { sharedModel } = content.model;
+      const source = "print('even:', even)";
+      sharedModel.addCell({ cell_type: 'code', source });
+      content.activeCellIndex = sharedModel.cells.length - 1;
+      await commands.execute('notebook:run-cell');
+    });
+    await expect(tab.locator('.jp-OutputArea-output').last()).toHaveText(
+      'even: False'
+    );
+  });
+
   test.describe('takes the code of an agent that', () => {
     let notebook: string;
     const tried = (page: IJupyterLabPageFixture, args: object): Promise<any> =>

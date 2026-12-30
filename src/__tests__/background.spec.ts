@@ -34,7 +34,7 @@ class FakeServer {
   }
 
   /** JupyterLab connects to the kernel that runs, or starts one. */
-  open(path: string): object {
+  open(path: string): { dispose: () => void } {
     this._connect(path, 1);
     this.use(path);
     // JupyterLab emits this when the kernel shuts down and when the notebook closes.
@@ -75,7 +75,11 @@ class FakeServer {
       connections,
       last_activity: new Date(this.activity.get(id)!).toISOString()
     }));
-    const sessions = this.running.map(id => ({ id, kernel: { id } }));
+    const sessions = this.running.map(path => ({
+      id: path,
+      path,
+      kernel: { id: path }
+    }));
     return {
       kernels: { refreshRunning, running: () => kernels.values() },
       sessions: {
@@ -118,8 +122,7 @@ describe('BackgroundNotebooks', () => {
         getWidgetFactory: () => ({ contentProviderId })
       },
       limit: () => limit,
-      kernelMinutes: () => minutes,
-      isInTab: () => false
+      kernelMinutes: () => minutes
     } as any);
   });
 
@@ -271,6 +274,19 @@ describe('BackgroundNotebooks', () => {
       await notebooks.stop('a.ipynb', 'Stopped.', () => end());
       expect(server.running).toEqual([]);
     });
+  });
+
+  it('close a notebook that the person opens, whose kernel goes on', async () => {
+    await use('a.ipynb');
+    await notebooks.handOver('a.ipynb');
+    expect([...server.connections]).toEqual([['a.ipynb', 0]]);
+  });
+
+  it('leave a kernel that ran before the agent used the notebook', async () => {
+    server.open('a.ipynb').dispose();
+    await use('a.ipynb');
+    await notebooks.close('a.ipynb');
+    expect(server.running).toEqual(['a.ipynb']);
   });
 
   it('leave a kernel that another page uses', async () => {

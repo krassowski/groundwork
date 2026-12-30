@@ -11,6 +11,7 @@
 - Subagents now start on all tasks of a question. In 0.1.0, when there were more than 10 tasks, they did the first 5 and waited for you to start the rest.
 - To check a few findings first, set "Number of tasks to do first" to a number such as 5. The other tasks then start after 30 seconds, unless you pause them.
 - The kernel of a task that has its own notebook now stays for 60 minutes without work. In 0.1.0, it shut down after one minute. "Minutes before an idle kernel of a task shuts down" changes this.
+- When you open the notebook of a task, the variables of its subagent are now there. In 0.1.0, the kernel shut down when you opened it.
 - The icon `rule` of an assumption is now called `law`. An assumption with the old name shows a bullet.
 
 ### Fixed

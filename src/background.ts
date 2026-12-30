@@ -27,6 +27,8 @@ interface IBackgroundNotebook {
   panel?: Promise<NotebookPanel>;
   /** The ID of the session that keeps the kernel. */
   session?: string;
+  /** Groundwork started the kernel, and the person has not opened the notebook. */
+  isOwn: boolean;
   busy: number;
   idleSince: number;
   /** Its kernel stays only until another task needs one. */
@@ -116,7 +118,16 @@ export class BackgroundNotebooks {
     }
   }
 
-  /** Close a notebook, and shut its kernel down unless another page uses it. */
+  /** The person opens the notebook, so JupyterLab decides about its kernel from now on. */
+  async handOver(path: string): Promise<void> {
+    const entry = this._notebooks.get(path);
+    if (entry) {
+      entry.isOwn = false;
+      await this.close(path);
+    }
+  }
+
+  /** Close a notebook, and shut its kernel down unless someone else uses it. */
   async close(path: string): Promise<void> {
     const entry = this._notebooks.get(path);
     await this.settled(path);
@@ -139,7 +150,12 @@ export class BackgroundNotebooks {
         return known;
       }
       if (!known && this._notebooks.size < this._options.limit()) {
-        const entry = { busy: 1, idleSince: 0, isFinished: false };
+        const entry = {
+          isOwn: true,
+          busy: 1,
+          idleSince: 0,
+          isFinished: false
+        };
         this._notebooks.set(path, entry);
         this._closeWhenIdle(path, entry);
         return entry;
@@ -197,6 +213,12 @@ export class BackgroundNotebooks {
     kernel?: { name: string }
   ): Promise<NotebookPanel> {
     try {
+      const { sessions } = this._options.manager;
+      await sessions.refreshRunning();
+      const running = [...sessions.running()].find(each => each.path === path);
+      if (running && running.id !== entry.session) {
+        entry.isOwn = false;
+      }
       const panel = await this._load(path, kernel);
       const { sessionContext } = panel;
       entry.session = sessionContext.session?.id ?? entry.session;
@@ -276,7 +298,7 @@ export class BackgroundNotebooks {
     if (entry.busy > 0 || performance.now() - entry.idleSince < OPEN_TIMEOUT) {
       return;
     }
-    if (entry.session && !(await this._isTimeOver(entry))) {
+    if (entry.session && entry.isOwn && !(await this._isTimeOver(entry))) {
       await this._closePanel(path, entry);
     } else if (entry.busy === 0) {
       await this.close(path);
@@ -320,7 +342,7 @@ export class BackgroundNotebooks {
       const kernel = await this._kernelOf(entry);
       // The notebook has a connection of its own.
       const isShared = (kernel?.connections ?? 0) > (panel ? 1 : 0);
-      if (!isShared && !this._options.isInTab(path)) {
+      if (entry.isOwn && !isShared) {
         if (panel) {
           // Also shuts down a kernel that is still starting.
           await panel.sessionContext.shutdown();
@@ -366,6 +388,5 @@ export namespace BackgroundNotebooks {
     limit: () => number;
     /** How long a kernel stays without work. With 0, there is no limit. */
     kernelMinutes: () => number;
-    isInTab: (path: string) => boolean;
   }
 }
