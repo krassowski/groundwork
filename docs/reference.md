@@ -114,7 +114,7 @@ In the chat of the notebook, the message of a question has `groundwork` in its m
 - While subagents work, Groundwork saves the notebook with the question every 30 seconds, and again when the last one has ended.
 - When you let another subagent take a task, the first one is told to end its turn. Once the other one has started, a finding or a message of the first one is refused. Cells that the first one still adds are kept, because Groundwork cannot tell the cells of the two apart.
 - When you ask for a task again in the tab "Agents", a line names the answers that build on it. It leaves out the answers in closed notebooks.
-- Jupyter Notebook shows the agents in a panel beside the notebook. A reload of the page closes this panel.
+- Jupyter Notebook shows the agents in a panel beside the notebook. A reload of the page closes this panel.<br><img src="images/notebook-7.png" width="800" alt="Jupyter Notebook 7 with a question that 23 subagents worked on. The panel on the right has a row for each subagent, and a line from each message to the subagents that used it.">
 - In the left side bar, the list "Agents" starts with a row for each question that is split into tasks, in the notebooks that are open. Click the row to open the tab "Agents" of the question. The bar in the row has a part for the tasks in each state, and the rest of the bar waits for an agent. Questions with stuck agents come first, then those with agents at work.
 
 ## When the notebook has to be open
