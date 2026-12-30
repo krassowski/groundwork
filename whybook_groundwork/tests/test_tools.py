@@ -501,6 +501,27 @@ async def test_the_tasks_can_build_on_an_answer(browser, tabs):
     assert browser.commands[-1][2]["builds_on"] == ["a1"]
 
 
+@pytest.mark.parametrize(
+    ("given", "sent"),
+    [
+        ("no row is missing", {"text": "no row is missing"}),
+        ({"text": "all years count", "icon": "time"}, {"text": "all years count", "icon": "time"}),
+    ],
+)
+async def test_what_all_tasks_assume_goes_to_the_page(browser, tabs, given, sent):
+    tabs.report("mine", ["maps/a.ipynb"], "maps/a.ipynb", True)
+    args = {
+        "question": "Do they agree?",
+        "instructions": "Compare",
+        "tasks": ["Chile", "Peru"],
+        "where": "cells",
+        "folder": "checks",
+        "assumes": [given],
+    }
+    await Tool.from_function(tools.split_question).run(args)
+    assert browser.commands[-1][2]["assumes"] == [sent]
+
+
 async def test_the_agent_is_told_that_no_task_is_left(browser, tabs):
     tabs.report("mine", ["a.ipynb"], "a.ipynb", True)
     tabs.add_split("mine", "q1", "checks")

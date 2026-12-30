@@ -41,6 +41,8 @@ import type { IConversation } from './messages';
 import { linksOf, readerFinder } from './messages';
 import { hasImage } from './outputs';
 import { promptFor, sentTo } from './prompt';
+import type { IRequestedAssumption } from './request';
+import { readAssumes } from './request';
 import {
   escapeCharacters,
   escapeText,
@@ -69,7 +71,8 @@ export interface ISplitRequest {
   /** The name of the folder of the notebooks, or of the table. */
   folder: string;
   setup?: string;
-  assumes?: string[];
+  /** Plain text comes from an older version of the package on the server. */
+  assumes?: (string | Pick<IRequestedAssumption, 'text' | 'icon'>)[];
   /** The answers whose results or variables the tasks use. */
   builds_on?: IAnswerLink[];
   replaces?: string;
@@ -209,9 +212,12 @@ export function writeSplit(
   const record: IQuestionRecord = {
     id: replaced?.id ?? newId(),
     ...(agent ? { agent } : {}),
-    assumes: (request.assumes ?? []).map(text => ({
-      options: [{ text: oneLine(text).replace(/\.$/, '') }]
-    })),
+    assumes: readAssumes(
+      [],
+      (request.assumes ?? []).map(each =>
+        typeof each === 'string' ? { text: each } : each
+      )
+    ),
     ...(request.builds_on?.length ? { builds_on: request.builds_on } : {}),
     split
   };

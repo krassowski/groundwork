@@ -124,6 +124,13 @@ def _known_icon(name: Any) -> Any:
     return name if name in get_args(IconName) else None
 
 
+AssumptionIcon = Annotated[
+    IconName | None,
+    BeforeValidator(_known_icon),
+    Field(description="What it is about, shown as an icon. Leave it out when no name fits"),
+]
+
+
 class Assumption(BaseModel):
     text: Annotated[str, _at_most(160)] = Field(
         min_length=1,
@@ -132,9 +139,7 @@ class Assumption(BaseModel):
         "of at most 160 characters. Name things in ordinary words, without the names of columns or variables. "
         "If your evidence shows that it is wrong, use the other option",
     )
-    icon: Annotated[IconName | None, BeforeValidator(_known_icon)] = Field(
-        None, description="What it is about, shown as an icon. Leave it out when no name fits"
-    )
+    icon: AssumptionIcon = None
     evidence: str | None = Field(
         None,
         description="Short code that shows whether the data agree, when they can. "
@@ -151,10 +156,22 @@ class Assumption(BaseModel):
     other_options: list[OtherOption] = Field([], description="The other options for this choice")
 
 
-# Some agents write an assumption without options as plain text.
-AnyAssumption = Annotated[
-    Assumption, BeforeValidator(lambda given: {"text": given} if isinstance(given, str) else given)
-]
+class TasksAssumption(BaseModel):
+    text: str = Field(
+        min_length=1,
+        description="What all tasks assume, as one short sentence. "
+        "Name things in ordinary words, without the names of columns or variables",
+    )
+    icon: AssumptionIcon = None
+
+
+def _as_object(given: Any) -> Any:
+    """Some agents write an assumption as plain text."""
+    return {"text": given} if isinstance(given, str) else given
+
+
+AnyAssumption = Annotated[Assumption, BeforeValidator(_as_object)]
+AnyTasksAssumption = Annotated[TasksAssumption, BeforeValidator(_as_object)]
 
 QuestionOfTask = Annotated[
     str | None, Field(description="ID of the question of the task. A task_id does not need it")
@@ -350,11 +367,10 @@ async def split_question(
         ),
     ] = None,
     assumes: Annotated[
-        list[str],
+        list[AnyTasksAssumption],
         Field(
-            description="What all tasks assume, so that their findings can be compared. "
-            "next_task gives this list to each agent. "
-            "Name things in ordinary words, without the names of columns or variables"
+            description="What all tasks assume, so that their findings can be compared, "
+            "each as an object with its text. next_task gives this list to each agent"
         ),
     ] = [],  # noqa: B006
     builds_on: Annotated[
@@ -386,7 +402,7 @@ async def split_question(
         "where": where,
         "folder": folder,
         "setup": setup,
-        "assumes": assumes,
+        "assumes": [each.model_dump(exclude_none=True) for each in assumes],
         "builds_on": [await _full_link(link) for link in builds_on],
         "replaces": replaces,
         "agent": _agent_name(),

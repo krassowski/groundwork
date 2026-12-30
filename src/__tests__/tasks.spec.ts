@@ -11,6 +11,7 @@ import {
   writeAnswer,
   writeCodeRun
 } from '../cells';
+import type { IAssumption } from '../format';
 import { taskId } from '../format';
 import type { ITask, ISplitRequest } from '../tasks';
 import {
@@ -108,6 +109,21 @@ describe('tasks', () => {
     expect(() => writeSplit(notebook, { ...REQUEST, tasks }, 'b')).toThrow(
       'the same name'
     );
+  });
+
+  describe('with what all tasks assume', () => {
+    const assumesOf = (assumes: ISplitRequest['assumes']): IAssumption[] =>
+      writeSplit(notebook, { ...REQUEST, assumes }, 'b').record.assumes;
+
+    it('keeps the icon of an assumption', () => {
+      expect(assumesOf([{ text: 'a', icon: 'time' }])).toEqual([
+        { options: [{ text: 'a' }], icon: 'time' }
+      ]);
+    });
+
+    it('takes an assumption as plain text', () => {
+      expect(assumesOf(['a'])).toEqual([{ options: [{ text: 'a' }] }]);
+    });
   });
 
   it('replaces the question that the person sent', () => {

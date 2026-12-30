@@ -693,7 +693,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
             where: { type: 'string', enum: ['cells', 'notebooks'] },
             folder: { type: 'string' },
             setup: { type: 'string' },
-            assumes: { type: 'array', items: { type: 'string' } },
+            assumes: { type: 'array', items: { type: ['string', 'object'] } },
             builds_on: { type: 'array', items: { type: 'string' } },
             replaces: { type: 'string' },
             is_new: { type: 'boolean' },
