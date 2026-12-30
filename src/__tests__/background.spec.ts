@@ -127,6 +127,22 @@ describe('BackgroundNotebooks', () => {
     expect(server.running).toEqual(['a.ipynb', 'c.ipynb']);
   });
 
+  it('shut down only one kernel for another task', async () => {
+    limit = 2;
+    await use('a.ipynb');
+    await use('b.ipynb');
+    const { shutdown } = server;
+    // `b` has a call while the kernel of `a` shuts down.
+    server.shutdown = async path => {
+      if (path === 'a.ipynb') {
+        await use('b.ipynb');
+      }
+      await shutdown(path);
+    };
+    await use('c.ipynb');
+    expect(server.running).toEqual(['b.ipynb', 'c.ipynb']);
+  });
+
   describe('after the person stops the question', () => {
     let end: () => void;
 

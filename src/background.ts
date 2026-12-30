@@ -150,10 +150,14 @@ export class BackgroundNotebooks {
     this._changed.emit();
   }
 
-  /** Finished tasks go first, and then those without work for longest. */
+  /** One at a time. Finished tasks go first, and then those without work for longest. */
   private _closeForAnotherTask(): void {
-    const [idle] = [...this._notebooks]
-      .filter(([, { busy, closing }]) => busy === 0 && !closing)
+    const all = [...this._notebooks];
+    if (all.some(([, { closing }]) => closing)) {
+      return;
+    }
+    const [idle] = all
+      .filter(([, { busy }]) => busy === 0)
       .sort(
         ([, a], [, b]) =>
           Number(b.isFinished) - Number(a.isFinished) ||
