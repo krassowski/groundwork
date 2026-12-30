@@ -92,6 +92,10 @@ In the chat of the notebook, the message of a question has `groundwork` in its m
 
 ## Tasks in your notebook
 
+![Ten tiles, one for each neighbourhood, fill in while subagents work. A click on Chelsea, and then on Murray Hill, shows the finding of the task and its cells.](images/agents-in-one-notebook.gif)
+
+*Subagents (Haiku 5.5) compared the crashes in ten neighbourhoods before and after New York's congestion charge. The cells of a task are hidden until you click its tile.*
+
 - Files, the working folder, the settings of libraries and NumPy's random numbers are the same for all tasks and for you.
 - Tasks in your notebook run at the same time, but Python computes one step at a time. The agents do not wait for each other, while long computations are faster in notebooks. With ipykernel 6 or older, the tasks run one after another and between your cells.
 - The button that interrupts the kernel stops the code of the tasks too, once the function of a library that runs at that moment ends.
@@ -122,6 +126,10 @@ In the chat of the notebook, the message of a question has `groundwork` in its m
 - When you ask for a task again in the tab "Agents", a line names the answers that build on it. It leaves out the answers in closed notebooks.
 - Jupyter Notebook shows the agents in a panel beside the notebook. A reload of the page closes this panel.<br><img src="images/notebook-7.png" width="800" alt="Jupyter Notebook 7 with a question that 23 subagents worked on. The panel on the right has a row for each subagent, and a line from each message to the subagents that used it.">
 - In the left side bar, the list "Agents" starts with a row for each question that is split into tasks, in the notebooks that are open. Click the row to open the tab "Agents" of the question. The bar in the row has a part for the tasks in each state, and the rest of the bar waits for an agent. Questions with stuck agents come first, then those with agents at work.
+
+![A list beside the notebook has the subagents at work, and those whose finding needs a look. A click on Ecuador shows its finding and its chart, and a click on Notebook opens its notebook. The tab Answers has three answers.](images/agents-list.gif)
+
+*The list while subagents (Haiku 5.5) compare the GDP data of 83 countries with the World Bank's. A click on a name shows the finding, and "Notebook" opens the notebook of the task.*
 
 ## When the notebook has to be open
 
