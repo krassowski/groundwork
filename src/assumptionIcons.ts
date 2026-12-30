@@ -9,6 +9,7 @@ import definitionSvg from '../style/icons/assumptions/definition.svg';
 import duplicateSvg from '../style/icons/assumptions/duplicate.svg';
 import errorSvg from '../style/icons/assumptions/error.svg';
 import filterSvg from '../style/icons/assumptions/filter.svg';
+import lawSvg from '../style/icons/assumptions/law.svg';
 import matchSvg from '../style/icons/assumptions/match.svg';
 import measurementSvg from '../style/icons/assumptions/measurement.svg';
 import missingSvg from '../style/icons/assumptions/missing.svg';
@@ -17,8 +18,8 @@ import moneySvg from '../style/icons/assumptions/money.svg';
 import outlierSvg from '../style/icons/assumptions/outlier.svg';
 import peopleSvg from '../style/icons/assumptions/people.svg';
 import placeSvg from '../style/icons/assumptions/place.svg';
-import ruleSvg from '../style/icons/assumptions/rule.svg';
 import sampleSvg from '../style/icons/assumptions/sample.svg';
+import scaleSvg from '../style/icons/assumptions/scale.svg';
 import sourceSvg from '../style/icons/assumptions/source.svg';
 import timeSvg from '../style/icons/assumptions/time.svg';
 import trendSvg from '../style/icons/assumptions/trend.svg';
@@ -56,6 +57,7 @@ export const ASSUMPTION_ICONS = {
   }),
   match: new LabIcon({ name: 'groundwork:match', svgstr: matchSvg }),
   unit: new LabIcon({ name: 'groundwork:unit', svgstr: unitSvg }),
+  scale: new LabIcon({ name: 'groundwork:scale', svgstr: scaleSvg }),
   money: new LabIcon({ name: 'groundwork:money', svgstr: moneySvg }),
   average: new LabIcon({ name: 'groundwork:average', svgstr: averageSvg }),
   definition: new LabIcon({
@@ -66,7 +68,7 @@ export const ASSUMPTION_ICONS = {
   cause: new LabIcon({ name: 'groundwork:cause', svgstr: causeSvg }),
   model: new LabIcon({ name: 'groundwork:model', svgstr: modelSvg }),
   chance: new LabIcon({ name: 'groundwork:chance', svgstr: chanceSvg }),
-  rule: new LabIcon({ name: 'groundwork:rule', svgstr: ruleSvg })
+  law: new LabIcon({ name: 'groundwork:law', svgstr: lawSvg })
 };
 
 export type IconName = keyof typeof ASSUMPTION_ICONS;
@@ -94,6 +96,7 @@ export function iconLabels(trans: TranslationBundle): Record<IconName, string> {
     measurement: trans.__('How it was measured'),
     match: trans.__('Rows that belong together'),
     unit: trans.__('Units'),
+    scale: trans.__('Scaling'),
     money: trans.__('Money'),
     average: trans.__('Averages and sums'),
     definition: trans.__('What counts as what'),
@@ -101,6 +104,6 @@ export function iconLabels(trans: TranslationBundle): Record<IconName, string> {
     cause: trans.__('Causes'),
     model: trans.__('The model'),
     chance: trans.__('Chance'),
-    rule: trans.__('Laws and rules')
+    law: trans.__('Laws and rules')
   };
 }

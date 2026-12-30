@@ -106,6 +106,7 @@ IconName = Literal[
     "measurement",
     "match",
     "unit",
+    "scale",
     "money",
     "average",
     "definition",
@@ -113,7 +114,7 @@ IconName = Literal[
     "cause",
     "model",
     "chance",
-    "rule",
+    "law",
 ]
 
 
