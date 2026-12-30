@@ -5,11 +5,11 @@
 [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/krassowski/groundwork/main?urlpath=lab/tree/examples/congestion-charge/crashes.ipynb)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/krassowski/groundwork/blob/main/LICENSE)
 
-Ask AI agents about your data in JupyterLab, see what each answer assumes, and change it.
+Ask AI agents about your data in JupyterLab or Jupyter Notebook, see what each answer assumes, and change it.
 
 You type a question in a notebook. An agent that you already use, such as Claude Code, Codex or OpenCode, writes the answer as cells, with its assumptions above the result. Pick another option for an assumption, and the code runs again without the agent. For a large question, the agent can start many subagents, and you check their findings in one place.
 
-Whybook Groundwork is a JupyterLab extension. Your agent connects to it through [Jupyter AI](https://github.com/jupyterlab/jupyter-ai) or from a terminal. You do not need [Whybook](https://github.com/openteams-ai/whybook) to use it.
+Whybook Groundwork is an extension of JupyterLab and Jupyter Notebook 7. Your agent connects to it through [Jupyter AI](https://github.com/jupyterlab/jupyter-ai) or from a terminal. You do not need [Whybook](https://github.com/openteams-ai/whybook) to use it.
 
 ![A person asks about the file crashes.csv, an agent answers in the notebook, and another option for an assumption changes the answer.](https://raw.githubusercontent.com/krassowski/groundwork/main/docs/images/ask-a-question.gif)
 
@@ -24,7 +24,7 @@ pip install "whybook-groundwork[chat]"
 Requirements:
 
 - Python 3.11 or later
-- JupyterLab 4.6.7 or later (4.x)
+- JupyterLab 4.6.7 or later (4.x), or Jupyter Notebook 7.6.6 or later (7.x)
 - Jupyter AI 3.3 or later (3.x)
 - A kernel, such as Python or R
 
@@ -39,7 +39,7 @@ The [documentation of Jupyter AI](https://jupyter-ai.readthedocs.io/) lists the 
 
 Then ask your first question:
 
-1. Start JupyterLab, right-click a data file in the file browser, and choose "Ask About This File".
+1. Start JupyterLab or Jupyter Notebook, right-click a data file in the file browser, and choose "Ask About This File".
 2. Type a question in the notebook that opens, and press <kbd>Shift</kbd>+<kbd>Enter</kbd>.
 
 For [an agent in a terminal](#connect-an-agent-in-a-terminal), `pip install whybook-groundwork` is enough.
@@ -100,13 +100,13 @@ A task can also be a whole analysis:
 - Click the name of a subagent to write to it.
 - Point at a subagent to stop or resume it. You can also stop all of them.
 
-The robot icon in the left side bar opens a list of your questions, their agents, and the answers of all notebooks in the folder.
+The robot icon in the left side bar opens a list of your questions, their agents, and the answers of all notebooks in the folder. In Jupyter Notebook, choose View → Left Sidebar → Show Agents and Answers.
 
 ## Ask from the notebook
 
 - "Ask" in the toolbar of a notebook or of a cell adds a question about it.
 - "Ask About This File", in the right-click menu of a data file, opens a notebook with the file loaded.
-- "Ask about data" in the launcher opens a new notebook with an empty question.
+- "Ask about data" in the launcher of JupyterLab opens a new notebook with an empty question.
 
 When the agent asks for permission, you can answer below the question. Keep JupyterLab open until the answer is there, because an agent cannot write it while JupyterLab is closed.
 

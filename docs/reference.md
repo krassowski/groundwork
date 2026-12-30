@@ -119,7 +119,13 @@ In the chat of the notebook, the message of a question has `groundwork` in its m
 
 ## When the notebook has to be open
 
-To write an answer, the notebook has to be open in JupyterLab in a browser, or the agent has to name its file while JupyterLab is open. When you reload or close the page, the agent waits up to 30 seconds for it. In Jupyter Notebook, only a notebook that a page shows can have a question that is split into tasks.
+To write an answer, the notebook has to be open in JupyterLab in a browser, or the agent has to name its file while JupyterLab is open. When you reload or close the page, the agent waits up to 30 seconds for it.
+
+In Jupyter Notebook, each notebook has a page of its own:
+
+- Only a notebook that a page shows can have a question that is split into tasks.
+- An agent can write an answer in a notebook that no page shows. Groundwork runs and saves it in the background, and does not open a page.
+- "Use in all", in the list of answers, changes the notebooks that this page does not show in the same way. If another page shows one of them, reload that page.
 
 ## Notebooks that the server runs
 
