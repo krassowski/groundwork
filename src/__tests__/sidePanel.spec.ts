@@ -59,6 +59,7 @@ describe('the side bar', () => {
           }
         }) as any,
       openNotebook: async () => fake.panel,
+      changeAnswer: async () => undefined,
       showAnswer: async () => undefined,
       openTask: () => undefined,
       showTask: () => undefined,

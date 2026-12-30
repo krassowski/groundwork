@@ -5,11 +5,19 @@ import {
   currentPath,
   IN_NOTEBOOK,
   newNotebook,
+  run,
   test,
   waitForSave
 } from './notebook';
 
 test.skip(!IN_NOTEBOOK, 'JupyterLab opens all notebooks in one page.');
+
+const CHOICE = {
+  text: 'waits are in minutes',
+  other_options: [
+    { text: 'waits are in hours', edits: [{ find: '* 1', replace: '* 60' }] }
+  ]
+};
 
 test('A link scrolls to an answer at the end of a long notebook', async ({
   page,
@@ -58,4 +66,32 @@ test('An answer goes to a notebook that no page shows', async ({
     }, notebook);
     expect(content).toContain('"text/plain":"42"');
   }).toPass({ timeout: 20_000 });
+});
+
+test('The side bar changes the answers of a notebook that no page shows', async ({
+  page,
+  tmpPath
+}) => {
+  const request = {
+    question: 'How long are the waits?',
+    cells: ['print(2 * 1)'],
+    assumes: [CHOICE]
+  };
+  await newNotebook(page, tmpPath);
+  await answer(page, request);
+  await waitForSave(page);
+  await newNotebook(page, tmpPath);
+  await answer(page, request);
+  await page.getByRole('button', { name: /^Change the assumption/ }).click();
+  await page.getByRole('radio', { name: 'waits are in hours' }).click();
+  await run(page, 'groundwork:show-agents', {});
+  const list = page.locator('#groundwork-agents');
+  await list.getByRole('tab', { name: 'Answers', exact: true }).click();
+  await list
+    .getByRole('button', { name: 'Use in all answers: waits are in hours' })
+    .click();
+  await expect(list.locator('.groundwork-choice')).toContainText(
+    'waits are in hours2 answers',
+    { timeout: 20_000 }
+  );
 });

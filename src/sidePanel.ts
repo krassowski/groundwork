@@ -30,6 +30,12 @@ export interface ISidePanelOptions {
   chats: Chats;
   load: () => Promise<ILoaded>;
   openNotebook: (path: string) => Promise<NotebookPanel>;
+  /** Changes an answer, and settles when its code has run or runs in a tab. */
+  changeAnswer: (
+    path: string,
+    id: string,
+    change: (panel: NotebookPanel) => void
+  ) => Promise<void>;
   /** Opens the notebook, and scrolls to the question of the answer. */
   showAnswer: (path: string, id: string) => Promise<void>;
   openTask: (from: NotebookPanel, task: ITask) => void;
@@ -124,15 +130,16 @@ export function addSidePanel(options: ISidePanelOptions): () => void {
     ]);
     for (const key of keys) {
       const { path, id } = parseAnswerKey(key);
-      const panel = await openNotebook(path!);
-      const answer = findAnswer(panel.content.model!.sharedModel, id);
       const same = (words: string): boolean =>
         words.toLowerCase() === text.toLowerCase();
-      answer?.record.assumes.forEach((assumption, i) => {
-        const option = assumption.options.findIndex(each => same(each.text));
-        if (option !== -1 && option !== (assumption.used ?? 0)) {
-          answers.takeOption(panel, id, i, option);
-        }
+      await options.changeAnswer(path!, id, panel => {
+        const answer = findAnswer(panel.content.model!.sharedModel, id);
+        answer?.record.assumes.forEach((assumption, i) => {
+          const option = assumption.options.findIndex(each => same(each.text));
+          if (option !== -1 && option !== (assumption.used ?? 0)) {
+            answers.takeOption(panel, id, i, option);
+          }
+        });
       });
     }
   };
@@ -183,7 +190,11 @@ export function addSidePanel(options: ISidePanelOptions): () => void {
         ),
       loadAnswers: readAnswers,
       onShowAnswer: row => void showAnswer(row.path, row.answer.id),
-      onUseOption: useOption,
+      onUseOption: async (text, keys) => {
+        await useOption(text, keys);
+        // No tab tells that a closed notebook changed.
+        emit();
+      },
       onWriteSummary: async () => {
         await app.commands.execute(SUMMARY_COMMAND);
       },

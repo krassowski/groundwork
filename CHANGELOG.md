@@ -16,6 +16,7 @@
 
 - In Jupyter Notebook 7, "Ask About This File" opened a notebook without a question.
 - In Jupyter Notebook 7, a link to an answer in another notebook did not scroll to the answer.
+- In Jupyter Notebook 7, "Use in all" did not change the answers of other notebooks.
 
 ## 0.1.0
 

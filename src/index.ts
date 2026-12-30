@@ -1197,6 +1197,16 @@ const plugin: JupyterFrontEndPlugin<void> = {
         chats,
         load,
         openNotebook: path => notebooks.open(path),
+        changeAnswer: async (path, id, change) => {
+          if (!notebooks.isElsewhere(path)) {
+            return change(await notebooks.open(path));
+          }
+          const { answers, background } = await load();
+          await background.use(path, async panel => {
+            change(panel);
+            await background.keepUntil(path, answers.finished(panel, id));
+          });
+        },
         showAnswer,
         openTask,
         showTask: task => taskWanted.emit(task),
