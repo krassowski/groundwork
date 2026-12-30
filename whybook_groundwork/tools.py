@@ -111,6 +111,7 @@ IconName = Literal[
     "average",
     "definition",
     "filter",
+    "threshold",
     "cause",
     "model",
     "chance",

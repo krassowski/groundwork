@@ -626,6 +626,10 @@ def test_an_unknown_icon_does_not_refuse_the_answer(name):
     assert tools.Assumption(text="a", icon=name).icon is None
 
 
+def test_an_agent_can_choose_the_icon_of_a_threshold():
+    assert tools.Assumption(text="a", icon="threshold").icon == "threshold"
+
+
 def test_the_schema_has_the_names_of_the_icons():
     schema = tools.Assumption.model_json_schema()["properties"]["icon"]
     assert schema["anyOf"][0]["enum"] == list(get_args(tools.IconName))

@@ -21,6 +21,7 @@ import placeSvg from '../style/icons/assumptions/place.svg';
 import sampleSvg from '../style/icons/assumptions/sample.svg';
 import scaleSvg from '../style/icons/assumptions/scale.svg';
 import sourceSvg from '../style/icons/assumptions/source.svg';
+import thresholdSvg from '../style/icons/assumptions/threshold.svg';
 import timeSvg from '../style/icons/assumptions/time.svg';
 import trendSvg from '../style/icons/assumptions/trend.svg';
 import unitSvg from '../style/icons/assumptions/unit.svg';
@@ -65,6 +66,10 @@ export const ASSUMPTION_ICONS = {
     svgstr: definitionSvg
   }),
   filter: new LabIcon({ name: 'groundwork:filter', svgstr: filterSvg }),
+  threshold: new LabIcon({
+    name: 'groundwork:threshold',
+    svgstr: thresholdSvg
+  }),
   cause: new LabIcon({ name: 'groundwork:cause', svgstr: causeSvg }),
   model: new LabIcon({ name: 'groundwork:model', svgstr: modelSvg }),
   chance: new LabIcon({ name: 'groundwork:chance', svgstr: chanceSvg }),
@@ -101,6 +106,7 @@ export function iconLabels(trans: TranslationBundle): Record<IconName, string> {
     average: trans.__('Averages and sums'),
     definition: trans.__('What counts as what'),
     filter: trans.__('What is left out'),
+    threshold: trans.__('Cut-offs and limits'),
     cause: trans.__('Causes'),
     model: trans.__('The model'),
     chance: trans.__('Chance'),
