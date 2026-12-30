@@ -18,6 +18,9 @@ describe('iconLabels', () => {
   );
 
   it.each([
+    ['sample', 'Whether the data stand for the whole group'],
+    ['average', 'Averages, medians and sums'],
+    ['filter', 'What is kept or left out'],
     ['threshold', 'Cut-offs and limits'],
     ['regulation', 'Laws and regulations']
   ])('explains the icon "%s" as "%s"', (name, label) => {

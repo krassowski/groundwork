@@ -22,6 +22,7 @@
 - In Jupyter Notebook 7, "Ask About This File" opened a notebook without a question.
 - In Jupyter Notebook 7, a link to an answer in another notebook did not scroll to the answer.
 - In Jupyter Notebook 7, "Use in all" did not change the answers of other notebooks.
+- The tooltips of the icons `filter`, `average` and `sample` were wrong for some assumptions, such as "What is left out" for rows that the answer keeps.
 
 ## 0.1.0
 
