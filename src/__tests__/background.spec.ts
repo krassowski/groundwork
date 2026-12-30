@@ -105,15 +105,8 @@ describe('BackgroundNotebooks', () => {
   let contentProviderId: string | undefined;
   let notebooks: BackgroundNotebooks;
 
-  beforeEach(() => {
-    server = new FakeServer();
-    limit = 1;
-    minutes = 10;
-    contentProviderId = undefined;
-    jest
-      .mocked(Context)
-      .mockImplementation(({ path }) => server.open(path) as any);
-    notebooks = new BackgroundNotebooks({
+  const openPage = (): BackgroundNotebooks =>
+    new BackgroundNotebooks({
       get manager() {
         return server.manager;
       },
@@ -124,6 +117,16 @@ describe('BackgroundNotebooks', () => {
       limit: () => limit,
       kernelMinutes: () => minutes
     } as any);
+
+  beforeEach(() => {
+    server = new FakeServer();
+    limit = 1;
+    minutes = 10;
+    contentProviderId = undefined;
+    jest
+      .mocked(Context)
+      .mockImplementation(({ path }) => server.open(path) as any);
+    notebooks = openPage();
   });
 
   afterEach(() => {
@@ -219,6 +222,25 @@ describe('BackgroundNotebooks', () => {
       await wait(9);
       server.use('a.ipynb');
       await wait(9);
+      expect(server.running).toEqual(['a.ipynb']);
+    });
+
+    /** The page before it is gone, with its timers. */
+    const loadPage = async (type: 'reload' | 'navigate'): Promise<void> => {
+      await wait(2);
+      jest.clearAllTimers();
+      Object.assign(performance, { getEntriesByType: () => [{ type }] });
+      openPage();
+      await wait(11);
+    };
+
+    it('shut the kernel down after a reload of the page', async () => {
+      await loadPage('reload');
+      expect(server.running).toEqual([]);
+    });
+
+    it('leave the kernels of the page that opened theirs', async () => {
+      await loadPage('navigate');
       expect(server.running).toEqual(['a.ipynb']);
     });
 

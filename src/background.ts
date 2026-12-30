@@ -22,6 +22,9 @@ const OPEN_TIMEOUT = 60_000;
 
 const CHECK_INTERVAL = 15_000;
 
+/** The sessions of the kernels that this page has to shut down, by the path of the notebook. */
+const STORAGE_KEY = 'whybook-groundwork:kernels';
+
 interface IBackgroundNotebook {
   /** Missing while only the kernel of the notebook runs. */
   panel?: Promise<NotebookPanel>;
@@ -36,9 +39,26 @@ interface IBackgroundNotebook {
   closing?: Promise<void>;
 }
 
+/** A page that another page opened starts with a copy of its storage, which is not for it. */
+function sessionsBeforeReload(): [path: string, session: string][] {
+  const [navigation] = performance.getEntriesByType('navigation');
+  if ((navigation as PerformanceNavigationTiming)?.type !== 'reload') {
+    return [];
+  }
+  try {
+    return JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? '[]');
+  } catch {
+    // A browser can block its storage.
+    return [];
+  }
+}
+
 /** Runs notebooks without a tab, a few of them at the same time. */
 export class BackgroundNotebooks {
-  constructor(private _options: BackgroundNotebooks.IOptions) {}
+  constructor(private _options: BackgroundNotebooks.IOptions) {
+    sessionsBeforeReload().forEach(each => this._add(...each));
+    this._changed.connect(this._storeSessions, this);
+  }
 
   /** Emitted with the path of a notebook after a save. */
   get saved(): ISignal<this, string> {
@@ -143,21 +163,13 @@ export class BackgroundNotebooks {
     const deadline = performance.now() + KERNEL_TIMEOUT;
     for (;;) {
       signal.throwIfAborted();
-      const known = this._notebooks.get(path);
-      if (known && !known.closing) {
-        known.busy += 1;
-        known.isFinished = false;
-        return known;
+      let entry = this._notebooks.get(path);
+      if (!entry && this._notebooks.size < this._options.limit()) {
+        entry = this._add(path);
       }
-      if (!known && this._notebooks.size < this._options.limit()) {
-        const entry = {
-          isOwn: true,
-          busy: 1,
-          idleSince: 0,
-          isFinished: false
-        };
-        this._notebooks.set(path, entry);
-        this._closeWhenIdle(path, entry);
+      if (entry && !entry.closing) {
+        entry.busy += 1;
+        entry.isFinished = false;
         return entry;
       }
       if (performance.now() > deadline) {
@@ -167,6 +179,30 @@ export class BackgroundNotebooks {
       }
       this._closeForAnotherTask();
       await this._nextChange();
+    }
+  }
+
+  private _add(path: string, session?: string): IBackgroundNotebook {
+    const entry = {
+      session,
+      isOwn: true,
+      busy: 0,
+      idleSince: performance.now(),
+      isFinished: false
+    };
+    this._notebooks.set(path, entry);
+    this._closeWhenIdle(path, entry);
+    return entry;
+  }
+
+  private _storeSessions(): void {
+    const sessions = [...this._notebooks]
+      .filter(([, { isOwn, session }]) => isOwn && session)
+      .map(([path, { session }]) => [path, session]);
+    try {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+    } catch {
+      // A browser can block its storage.
     }
   }
 
@@ -226,6 +262,7 @@ export class BackgroundNotebooks {
         // When the notebook closes, the session goes on.
         if (!sessionContext.isDisposed) {
           entry.session = newValue?.id;
+          this._changed.emit();
         }
       });
       return panel;
