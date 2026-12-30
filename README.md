@@ -174,12 +174,13 @@ You can edit this text, or type an answer like this by hand. The [reference](htt
 
 ## Limits
 
-- **An agent can change your data.** Its code runs in your kernel, like your own cells. Claude Code asks for permission first, and "Show the code" shows all of it. OpenCode [does not ask](https://opencode.ai/docs/permissions) unless you change its settings.
+- **In an ordinary kernel, an agent can change your data.** Its code runs in your kernel, like your own cells. We recommend [a sandboxed kernel](https://github.com/krassowski/groundwork/blob/main/docs/reference.md#a-sandboxed-kernel), made with [kernel-sandbox](https://github.com/jupyter-ai-contrib/kernel-sandbox), which can change files only in the folder of the notebook. Keep your data in another folder, and let the kernel read it but not change it. The sandbox does not cover the agent's own file and shell tools, so limit those in the settings of the agent.
+- **Not every agent asks before it runs code.** Claude Code asks for permission first, and "Show the code" shows all of it. OpenCode [does not ask](https://opencode.ai/docs/permissions) unless you change its settings.
 - **Your data can leave your computer.** With Claude Code or Codex, your question, the code and its output go to the company that runs the model. OpenCode can use [a model on your computer](https://jupyter-ai.readthedocs.io/en/latest/users/index.html) instead.
 - **An answer can miss an assumption.** The agent chooses them, and lists at most three.
 - **Do not use it on a computer that you share with people you do not trust.** The tools listen on `localhost` without a password, so any account on that computer can run code in your kernels.
 - **Tasks in your notebook share its kernel.** Each task starts with copies of your variables, but it can still change files, the settings of libraries and [some of your objects](https://github.com/krassowski/groundwork/blob/main/docs/reference.md#copies-of-variables).
-- **Groundwork does not check code.** Read a notebook from someone else before you run it or let an agent work in it. For code that you do not trust, we recommend [a sandboxed kernel](https://github.com/krassowski/groundwork/blob/main/docs/reference.md#a-sandboxed-kernel), made with [kernel-sandbox](https://github.com/jupyter-ai-contrib/kernel-sandbox).
+- **Groundwork does not check code.** Read a notebook from someone else before you run it or let an agent work in it. Run code that you do not trust only in a sandboxed kernel.
 
 The [reference](https://github.com/krassowski/groundwork/blob/main/docs/reference.md) has the details of copies, kernels and restarts.
 
