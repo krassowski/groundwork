@@ -775,8 +775,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
           finding
         );
         if (notebook) {
-          // Another agent can use the kernel now.
-          void background.close(notebook);
+          background.finish(notebook);
         } else {
           answers.forgetTask(panel, taskId({ question: id, name }));
         }

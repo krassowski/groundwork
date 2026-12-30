@@ -21,6 +21,8 @@ interface IOpenNotebook {
   panel: Promise<NotebookPanel>;
   busy: number;
   idleSince: number;
+  /** Its kernel stays only until another task needs one. */
+  isFinished: boolean;
   closing?: Promise<void>;
 }
 
@@ -95,6 +97,14 @@ export class BackgroundNotebooks {
     }
   }
 
+  /** The kernel stays for a person who opens the notebook of a finished task. */
+  finish(path: string): void {
+    const entry = this._notebooks.get(path);
+    if (entry) {
+      entry.isFinished = true;
+    }
+  }
+
   async close(path: string): Promise<void> {
     const entry = this._notebooks.get(path);
     await this.settled(path);
@@ -114,11 +124,12 @@ export class BackgroundNotebooks {
       const known = this._notebooks.get(path);
       if (known && !known.closing) {
         known.busy += 1;
+        known.isFinished = false;
         return known;
       }
       if (!known && this._notebooks.size < this._options.limit()) {
         const panel = this._load(path, kernel);
-        const entry = { panel, busy: 1, idleSince: 0 };
+        const entry = { panel, busy: 1, idleSince: 0, isFinished: false };
         entry.panel.catch(() => this._notebooks.delete(path));
         this._notebooks.set(path, entry);
         return entry;
@@ -128,7 +139,7 @@ export class BackgroundNotebooks {
           'The notebooks of other tasks use all the kernels now. Call again in a moment.'
         );
       }
-      this._closeLongestIdle();
+      this._closeForAnotherTask();
       await this._nextChange();
     }
   }
@@ -139,10 +150,15 @@ export class BackgroundNotebooks {
     this._changed.emit();
   }
 
-  private _closeLongestIdle(): void {
+  /** Finished tasks go first, and then those without work for longest. */
+  private _closeForAnotherTask(): void {
     const [idle] = [...this._notebooks]
       .filter(([, { busy, closing }]) => busy === 0 && !closing)
-      .sort(([, a], [, b]) => a.idleSince - b.idleSince);
+      .sort(
+        ([, a], [, b]) =>
+          Number(b.isFinished) - Number(a.isFinished) ||
+          a.idleSince - b.idleSince
+      );
     if (idle) {
       void this.close(idle[0]);
     }
