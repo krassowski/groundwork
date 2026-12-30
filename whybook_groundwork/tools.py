@@ -86,7 +86,8 @@ class OtherOption(BaseModel):
     edits: list[Edit] = Field(
         [],
         description="The changes to the cells for this option. Leave them out when this option needs more than edits. "
-        "Change the sentence and the labels of a chart too when they name the first option, such as the word median",
+        "Change the sentence and the labels of a chart too when they name the first option, such as the word median. "
+        "Compute words that judge a number, such as better or worse, from the number",
     )
 
 
