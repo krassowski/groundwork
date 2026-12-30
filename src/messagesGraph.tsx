@@ -20,7 +20,7 @@ import { whyStuck } from './stuck';
 import type { ITask } from './tasks';
 import { isHalted } from './tasks';
 import type { TileState } from './tasksView';
-import { lettersToTell, stateWords, SYMBOLS, tileState } from './tasksView';
+import { lettersToTell, StateIcon, stateWords, tileState } from './tasksView';
 import { linkSentence, namesText } from './usedMessages';
 
 /** The row of the person. No task has an empty name. */
@@ -279,7 +279,7 @@ const Row = React.memo(function Row(props: IRowProps): JSX.Element {
           }`}
           onFocus={() => props.onFocus(name)}
         >
-          <span aria-hidden="true">{SYMBOLS[state]}</span>
+          <StateIcon state={state} />
           <span>{shownCode(name)}</span>
         </button>
         {props.isNow && <StopButton {...props} />}

@@ -17,7 +17,7 @@ import { StuckTasks, whyStuck } from './stuck';
 import type { TaskActions } from './taskActions';
 import type { ITask } from './tasks';
 import { choicesOf, needsLook } from './tasks';
-import { copiedWords, onEnter, stateWords } from './tasksView';
+import { copiedWords, onEnter, StateIcon, stateWords } from './tasksView';
 import { fill, linkSentence, namesText, TaskNames } from './usedMessages';
 
 /** With more, a list of the overview is folded. */
@@ -577,9 +577,10 @@ function Overview(props: IPieceProps): JSX.Element {
       ))}
       {look > 0 && (
         <p>
+          <StateIcon state="look" />{' '}
           {trans._n(
-            '%1 finding needs a look (!).',
-            '%1 findings need a look (!).',
+            '%1 finding needs a look.',
+            '%1 findings need a look.',
             look
           )}{' '}
           <LinkButton onClick={props.onShowLook}>

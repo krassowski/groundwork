@@ -470,6 +470,29 @@
   text-align: left;
 }
 
+.groundwork-state-icon {
+  align-items: center;
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  vertical-align: text-bottom;
+}
+
+.groundwork-state-icon svg {
+  display: block;
+  height: 14px;
+  width: 14px;
+}
+
+.groundwork-state-icon .jp-icon3[fill] {
+  fill: currentcolor;
+}
+
+/* In a list, the finding beside the icon can have more than one line. */
+.groundwork-tile .groundwork-state-icon {
+  height: 20px;
+}
+
 .groundwork-tile-name {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -548,7 +571,16 @@
 .groundwork-squares .groundwork-tile {
   height: 16px;
   line-height: 14px;
-  padding: 0 3px;
+  padding: 0 1px;
+}
+
+.groundwork-squares .groundwork-state-icon {
+  height: 14px;
+}
+
+.groundwork-squares .groundwork-state-icon svg {
+  height: 12px;
+  width: 12px;
 }
 
 .groundwork-squares .groundwork-tile-name {
@@ -807,15 +839,15 @@
   padding: 2px 6px;
 }
 
-.groundwork-rows .groundwork-tile > :first-child {
-  flex: 0 0 10px;
+.groundwork-rows .groundwork-state-icon {
+  flex: 0 0 14px;
 }
 
 .groundwork-rows .groundwork-tile-name {
   flex: 0 0 120px;
 }
 
-.groundwork-rows .groundwork-tile[data-state='look'] > :first-child,
+.groundwork-rows [data-state='look'] .groundwork-state-icon,
 .groundwork-rows [data-state='look'] .groundwork-tile-name {
   color: var(--jp-warn-color0);
   font-weight: 600;

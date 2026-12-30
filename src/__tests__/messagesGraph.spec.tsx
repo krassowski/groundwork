@@ -196,6 +196,12 @@ describe('MessagesGraph', () => {
     ]);
   });
 
+  it('has the icon of its state beside the name of an agent', () => {
+    draw();
+    const icon = row('Greece').querySelector('[data-icon]');
+    expect(icon?.getAttribute('data-icon')).toBe('ui-components:check');
+  });
+
   it('has the reason in the row of a task that is stuck', () => {
     const state = { state: 'stuck', finding: undefined } as const;
     talk.write('Peru', { ...state, started: at(5), why: 'No kernel.' });

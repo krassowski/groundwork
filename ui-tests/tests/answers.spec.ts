@@ -393,6 +393,21 @@ test.describe('A split question', () => {
     );
   });
 
+  test('has an icon in the colour of the words on a tile', async ({ page }) => {
+    const { task } = await run(page, 'groundwork:next-task', { question_id });
+    await run(page, 'groundwork:finish-task', {
+      question_id,
+      task,
+      finding: 'The file is missing.',
+      needs_look: true,
+      stuck: true
+    });
+    const tile = page.getByRole('button', { name: /^1: / });
+    const words = tile.locator('.groundwork-tile-name');
+    const color = await words.evaluate(node => getComputedStyle(node).color);
+    await expect(tile.locator('.jp-icon3')).toHaveCSS('fill', color);
+  });
+
   test('shows its agents over time before the first one starts', async ({
     page
   }) => {

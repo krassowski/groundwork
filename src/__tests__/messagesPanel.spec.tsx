@@ -369,6 +369,15 @@ describe('MessagesPanel', () => {
       expect(button('Compare Greece and Spain')).toBeUndefined();
     });
 
+    it('has the icon of the findings that need a look', async () => {
+      talk.write('Peru', { started: at(5), at: at(50), look: true });
+      await draw();
+      const icon = host.querySelector('[data-icon="ui-components:error"]');
+      expect(icon?.closest('p')?.textContent).toContain(
+        '1 finding needs a look.'
+      );
+    });
+
     it('goes to the findings that need a look', async () => {
       talk.write('Peru', { started: at(5), at: at(50), look: true });
       const onShowLook = jest.fn();

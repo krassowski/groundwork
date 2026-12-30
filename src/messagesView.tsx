@@ -27,7 +27,7 @@ import { MessagesPanel } from './messagesPanel';
 import { isMotionReduced } from './moves';
 import { AllAgentsButton, needsAgent } from './stopControls';
 import { choicesOf, needsLook } from './tasks';
-import { copiedWords, haltedWords, SYMBOLS } from './tasksView';
+import { copiedWords, haltedWords, StateIcon } from './tasksView';
 
 /** In pixels. In a narrower tab, the panel is below the graph. */
 const MIN_WIDTH = 860;
@@ -662,7 +662,7 @@ function Legend(props: {
       ))}
       {tasks.some(task => needsLook(task) || task.state === 'stuck') && (
         <span>
-          <b>{SYMBOLS.look}</b>
+          <StateIcon state="look" />
           {trans.__('needs a look')}
         </span>
       )}

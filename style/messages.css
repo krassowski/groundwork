@@ -315,11 +315,8 @@
   outline-offset: -2px;
 }
 
-.groundwork-row-name > :first-child {
+.groundwork-row-name > .groundwork-state-icon {
   flex: 0 0 16px;
-  min-width: 0;
-  text-align: center;
-  white-space: nowrap;
 }
 
 .groundwork-row-name > :last-child {
@@ -329,17 +326,14 @@
 }
 
 .groundwork-row[data-state='look'] .groundwork-row-name,
-.groundwork-legend b {
+.groundwork-legend .groundwork-state-icon,
+.groundwork-talk-panel p .groundwork-state-icon {
   color: color-mix(
     in srgb,
     var(--jp-warn-color0) 80%,
     var(--jp-ui-font-color0)
   );
   font-weight: 600;
-}
-
-.groundwork-row[data-state='checked'] .groundwork-row-name > :first-child {
-  letter-spacing: -3px;
 }
 
 .groundwork-row[data-state='stopped'] .groundwork-row-name {

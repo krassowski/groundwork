@@ -1,6 +1,8 @@
 import type { IOutput } from '@jupyterlab/nbformat';
 import type { IRenderMimeRegistry } from '@jupyterlab/rendermime';
 import type { TranslationBundle } from '@jupyterlab/translation';
+import type { LabIcon } from '@jupyterlab/ui-components';
+import { checkIcon, errorIcon, stopIcon } from '@jupyterlab/ui-components';
 import * as React from 'react';
 
 import { LinkButton, Marked, Outputs } from './controls';
@@ -8,7 +10,7 @@ import { Countdown, pauseOnUse } from './countdown';
 import type { IDispute, IMessage, ISplit, ITasksOption } from './format';
 import { shownCode, withoutMarks } from './format';
 import { duration } from './agents';
-import { agentsIcon } from './icons';
+import { agentsIcon, doubleCheckIcon } from './icons';
 import type { ILink, Picked } from './messages';
 import { FindingMoves, scrollToFinding } from './moves';
 import type { IWantedTask } from './questionView';
@@ -108,14 +110,26 @@ export interface ITasksGridProps {
 export type TileState =
   'waiting' | 'working' | 'stopped' | 'done' | 'checked' | 'look';
 
-export const SYMBOLS: Record<TileState, string> = {
-  waiting: '',
-  working: '',
-  stopped: '■',
-  done: '✓',
-  checked: '✓✓',
-  look: '!'
+const STATE_ICONS: Partial<Record<TileState, LabIcon>> = {
+  stopped: stopIcon,
+  done: checkIcon,
+  checked: doubleCheckIcon,
+  look: errorIcon
 };
+
+/** A screen reader gets the words of the state from the label beside the icon. */
+export const StateIcon = React.memo(function StateIcon({
+  state
+}: {
+  state: TileState;
+}): JSX.Element {
+  const Icon = STATE_ICONS[state];
+  return (
+    <span className="groundwork-state-icon" aria-hidden="true">
+      {Icon && <Icon.react tag="span" />}
+    </span>
+  );
+});
 
 export function tileState(task: ITask): TileState {
   if (needsLook(task) || task.state === 'stuck') {
@@ -489,7 +503,7 @@ export function TasksGrid(props: ITasksGridProps): JSX.Element {
                 onClick={() => choose(each.name === chosen ? null : each.name)}
                 data-lm-suppress-shortcuts="true"
               >
-                <span aria-hidden="true">{SYMBOLS[state]}</span>
+                <StateIcon state={state} />
                 <span className="groundwork-tile-name">{each.name}</span>
                 {asList && (
                   <span className="groundwork-tile-finding">

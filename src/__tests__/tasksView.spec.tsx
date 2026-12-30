@@ -8,6 +8,7 @@ import type { ILink } from '../messages';
 import * as moves from '../moves';
 import type { ITask } from '../tasks';
 import type { ITasksGridProps } from '../tasksView';
+import type { TileState } from '../tasksView';
 import { TasksGrid, tileWidth } from '../tasksView';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -103,6 +104,28 @@ describe('TasksGrid', () => {
   };
   const click = (text: string): Promise<void> =>
     act(async () => button(text)!.click());
+  const clickTile = (state: TileState): Promise<void> =>
+    act(async () =>
+      host.querySelector<HTMLElement>(`[data-state="${state}"]`)!.click()
+    );
+
+  it('shows the state of a task as an icon', () => {
+    draw({
+      tasks: [
+        task('a', { state: 'stopped' }),
+        task('b', done),
+        task('c', { ...done, decision: 'agreed' }),
+        task('d', { ...done, look: true })
+      ]
+    });
+    const icons = host.querySelectorAll('.groundwork-tile [data-icon]');
+    expect([...icons].map(each => each.getAttribute('data-icon'))).toEqual([
+      'ui-components:stop',
+      'ui-components:check',
+      'groundwork:double-check',
+      'ui-components:error'
+    ]);
+  });
 
   it('counts what is done and what needs a look', () => {
     draw({
@@ -530,7 +553,7 @@ describe('TasksGrid', () => {
       await click('Shift all regions');
       expect(
         [...host.querySelectorAll('[data-other]')].map(each => each.textContent)
-      ).toEqual(['✓b', '✓c']);
+      ).toEqual(['b', 'c']);
     });
 
     describe('one filter at a time', () => {
@@ -704,7 +727,7 @@ describe('TasksGrid', () => {
         [...host.querySelectorAll('[data-state="checked"]')].map(
           each => each.textContent
         )
-      ).toEqual(['✓✓Chile']);
+      ).toEqual(['Chile']);
     });
 
     it('can show only the findings that are not checked', async () => {
@@ -1106,12 +1129,12 @@ describe('TasksGrid', () => {
       draw({ tasks });
       button('Undo')!.focus();
       await click('Undo');
-      expect(document.activeElement!.textContent).toBe('✓✓Chile');
+      expect(document.activeElement!.textContent).toBe('Chile');
     });
 
     it('gives the reason in each of these findings', async () => {
       draw({ tasks });
-      await click('!');
+      await clickTile('look');
       expect(host.querySelector('.groundwork-detail')!.textContent).toContain(
         'Uses the message of Chile, whose finding you corrected.'
       );
@@ -1120,7 +1143,7 @@ describe('TasksGrid', () => {
     it('gives an agent the words of the person', async () => {
       const onReopen = jest.fn(async () => undefined);
       draw({ tasks, onReopen });
-      await click('!');
+      await clickTile('look');
       await click('Tell an agent to do it again');
       expect(onReopen).toHaveBeenCalledWith(
         ['Peru'],

@@ -234,9 +234,16 @@ describe('MessagesView', () => {
       'message that nobody used',
       'used the message',
       'used it, but chose differently',
-      '!needs a look',
+      'needs a look',
       'A line ends when the agent read the message.'
     ]);
+  });
+
+  it('explains the icon of a finding that needs a look', async () => {
+    talk.write('Peru', { started: at(5), at: at(50), look: true });
+    await draw();
+    const icon = host.querySelector('.groundwork-legend [data-icon]');
+    expect(icon?.getAttribute('data-icon')).toBe('ui-components:error');
   });
 
   it('explains no mark that the graph does not have', async () => {
@@ -483,7 +490,7 @@ describe('MessagesView', () => {
       });
 
       it('still tells it below the messages of an agent', async () => {
-        await click('✓Greece');
+        await click('Greece');
         expect(note()).toBe(copied);
       });
 

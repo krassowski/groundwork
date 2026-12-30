@@ -2,6 +2,7 @@ import { LabIcon } from '@jupyterlab/ui-components';
 
 import agentsSvg from '../style/icons/agents.svg';
 import askSvg from '../style/icons/ask.svg';
+import doubleCheckSvg from '../style/icons/double-check.svg';
 import pauseSvg from '../style/icons/pause.svg';
 
 export const askIcon = new LabIcon({ name: 'groundwork:ask', svgstr: askSvg });
@@ -13,6 +14,12 @@ export const askIconUrl = `data:image/svg+xml,${encodeURIComponent(askSvg)}`;
 export const agentsIcon = new LabIcon({
   name: 'groundwork:agents',
   svgstr: agentsSvg
+});
+
+/** A finding that the person has checked. */
+export const doubleCheckIcon = new LabIcon({
+  name: 'groundwork:double-check',
+  svgstr: doubleCheckSvg
 });
 
 /** The replay of the messages. */
