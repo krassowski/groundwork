@@ -17,6 +17,7 @@
 - When you open the notebook of a task, the variables of its subagent are now there. In 0.1.0, the kernel shut down when you opened it.
 - The tiles of tasks now have icons, such as two checks for a finding that you checked. In 0.1.0, they had characters.
 - A stuck task is now red, with an icon of its own. In 0.1.0, it was orange like a finding that needs a look.
+- In the table of contents, a question with a stuck task now has a red dot. In 0.1.0, the dot was orange.
 - The icon `rule` of an assumption is now called `regulation`. An assumption with the old name shows a bullet.
 
 ### Fixed

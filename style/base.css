@@ -1144,7 +1144,7 @@
   box-sizing: border-box;
 }
 
-.jp-tocItem-content[data-groundwork='look']::after {
+.jp-tocItem-content[data-groundwork]::after {
   background: var(--jp-warn-color1);
   border-radius: 50%;
   content: '';
@@ -1153,6 +1153,10 @@
   margin-left: 6px;
   vertical-align: middle;
   width: 7px;
+}
+
+.jp-tocItem-content[data-groundwork='stuck']::after {
+  background: var(--jp-error-color1);
 }
 
 .groundwork-others {

@@ -186,7 +186,7 @@
     },
     "contentsMarks": {
       "title": "Mark questions that need you in the table of contents",
-      "description": "When this setting is on, the table of contents shows a dot next to each question that needs your attention. A question needs your attention when the data contradict one of its assumptions, when someone disputes its answer, when another answer that it builds on has changed, or when an agent waits for your choice or your permission.",
+      "description": "When this setting is on, the table of contents shows a dot next to each question that needs your attention. A question needs your attention when the data contradict one of its assumptions, when someone disputes its answer, when another answer that it builds on has changed, or when an agent waits for your choice or your permission. The dot is red when one of its tasks is stuck.",
       "type": "boolean",
       "default": true
     },

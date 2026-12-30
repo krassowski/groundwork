@@ -7,6 +7,9 @@ const ATTRIBUTE = 'data-groundwork';
 /** One try each second. */
 const MAX_TRIES = 10;
 
+/** `stuck`: an agent cannot go on. `look`: the question waits for the person. */
+export type HeadingMark = 'look' | 'stuck';
+
 type Heading = TableOfContents.IHeading & {
   cellRef?: { model?: { id: string } };
 };
@@ -16,9 +19,9 @@ type Model = TableOfContents.IModel<TableOfContents.IHeading>;
 export class TableOfContentsMarks {
   constructor(private _tracker: ITableOfContentsTracker) {}
 
-  /** Marks these cells, and removes the other marks. */
-  mark(panel: NotebookPanel, cells: Set<string>): void {
-    this._marked.set(panel, cells);
+  /** Marks the cells with these IDs, and removes the other marks. */
+  mark(panel: NotebookPanel, marks: Map<string, HeadingMark>): void {
+    this._marks.set(panel, marks);
     this._connect(panel, MAX_TRIES);
   }
 
@@ -40,13 +43,13 @@ export class TableOfContentsMarks {
   }
 
   private _apply(panel: NotebookPanel, model: Model): void {
-    const cells = this._marked.get(panel) ?? new Set();
+    const marks = this._marks.get(panel) ?? new Map();
     let hasChanged = false;
     for (const heading of model.headings as Heading[]) {
-      const isMarked = cells.has(heading.cellRef?.model?.id ?? '');
+      const mark = marks.get(heading.cellRef?.model?.id ?? '');
       const { [ATTRIBUTE]: before, ...rest } = heading.dataset ?? {};
-      if (isMarked !== (before !== undefined)) {
-        heading.dataset = isMarked ? { ...rest, [ATTRIBUTE]: 'look' } : rest;
+      if (mark !== before) {
+        heading.dataset = mark ? { ...rest, [ATTRIBUTE]: mark } : rest;
         hasChanged = true;
       }
     }
@@ -56,5 +59,5 @@ export class TableOfContentsMarks {
   }
 
   private _connected = new WeakSet<Model>();
-  private _marked = new WeakMap<NotebookPanel, Set<string>>();
+  private _marks = new WeakMap<NotebookPanel, Map<string, HeadingMark>>();
 }

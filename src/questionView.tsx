@@ -77,6 +77,7 @@ import {
 } from './prompt';
 import type { IAboutOptions, IReply, Prompts } from './prompts';
 import type { ISettings } from './settings';
+import type { HeadingMark } from './tableOfContents';
 import { readDisputes } from './text';
 import { dismissReviewerQuestion, reviewerQuestions } from './whybook';
 
@@ -139,7 +140,11 @@ export interface IViewOptions {
   saveFindings: (panel: NotebookPanel, id: string) => void;
   /** Shows the agents and their messages over time. */
   showMessages: (panel: NotebookPanel, id: string, picked?: Picked) => void;
-  markTableOfContents: (panel: NotebookPanel, cells: Set<string>) => void;
+  /** The keys are the IDs of the cells with the questions. */
+  markTableOfContents: (
+    panel: NotebookPanel,
+    marks: Map<string, HeadingMark>
+  ) => void;
   runCell: (panel: NotebookPanel, index: number) => void;
   /** `table` is a path from the folder of the notebook. */
   openTable: (panel: NotebookPanel, table: string) => void;

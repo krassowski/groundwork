@@ -1101,8 +1101,8 @@ const plugin: JupyterFrontEndPlugin<void> = {
             runCell(from, index);
           }
         },
-        markTableOfContents: (from, cells) =>
-          contentsMarks?.mark(from, settings.contentsMarks ? cells : new Set()),
+        markTableOfContents: (from, marks) =>
+          contentsMarks?.mark(from, settings.contentsMarks ? marks : new Map()),
         languages,
         prompts,
         settings: () => settings,

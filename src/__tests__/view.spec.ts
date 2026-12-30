@@ -26,6 +26,7 @@ import {
   writeTask
 } from '../tasks';
 import { suggest } from '../suggest';
+import type { HeadingMark } from '../tableOfContents';
 import { shownTask } from '../taskCells';
 import { NotebookView } from '../view';
 import {
@@ -124,7 +125,7 @@ describe('NotebookView', () => {
   let view: NotebookView;
   let viewed: NotebookPanel;
   let id: string;
-  let marked: Set<string>;
+  let marked: Map<string, HeadingMark>;
   let ran: number[];
   let shownTasks: object[];
   let stoppedTasks: string[];
@@ -246,8 +247,8 @@ describe('NotebookView', () => {
         lastSign: () => lastSign,
         onStop: () => undefined,
         saveFindings: () => undefined,
-        markTableOfContents: (_, cells) => {
-          marked = cells;
+        markTableOfContents: (_, marks) => {
+          marked = marks;
         },
         runCell: (_, index) => {
           ran.push(index);
@@ -998,7 +999,7 @@ describe('NotebookView', () => {
     });
 
     it('marks the question in the table of contents', () => {
-      expect(marked).toEqual(new Set([panel.notebook.cells[0].id]));
+      expect(marked).toEqual(new Map([[panel.notebook.cells[0].id, 'look']]));
     });
 
     it('keeps the numbers while the code runs again', async () => {
@@ -1035,7 +1036,7 @@ describe('NotebookView', () => {
     it('marks it in the table of contents when a task is stuck', async () => {
       work({ state: 'stuck', why: 'No kernel.' });
       await redraw();
-      expect(marked).toEqual(new Set([question.cell.id]));
+      expect(marked).toEqual(new Map([[question.cell.id, 'stuck']]));
     });
 
     it('marks it once an agent has been silent for 5 minutes', async () => {
@@ -1050,8 +1051,8 @@ describe('NotebookView', () => {
       await wait(2 * 60_000);
       jest.useRealTimers();
       expect([before, marked]).toEqual([
-        new Set(),
-        new Set([question.cell.id])
+        new Map(),
+        new Map([[question.cell.id, 'stuck']])
       ]);
     });
   });

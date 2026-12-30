@@ -34,6 +34,7 @@ import { QuestionView } from './questionView';
 import { showBefore, watchSentences } from './sentence';
 import { hasSuggestion } from './suggest';
 import { SuggestionView } from './suggestionView';
+import type { HeadingMark } from './tableOfContents';
 import { TaskActions } from './taskActions';
 
 const CODE_CLASS = 'groundwork-code';
@@ -227,11 +228,15 @@ export class NotebookView implements IDisposable {
       view.update(answer, answers);
       this._showBefore(answer, cells);
     }
-    const waiting = answers.filter(each => this._needsPerson(each, answers));
-    this._options.markTableOfContents(
-      this._panel,
-      new Set(waiting.map(each => each.cell.id))
-    );
+    const marks = new Map<string, HeadingMark>();
+    for (const answer of answers) {
+      if (this._isStuck(answer)) {
+        marks.set(answer.cell.id, 'stuck');
+      } else if (this._needsPerson(answer, answers)) {
+        marks.set(answer.cell.id, 'look');
+      }
+    }
+    this._options.markTableOfContents(this._panel, marks);
     window.clearTimeout(this._later);
     const tasks = answers.flatMap(readTasks);
     if (tasks.some(({ state }) => state === 'working')) {
@@ -239,8 +244,17 @@ export class NotebookView implements IDisposable {
     }
   }
 
+  private _isStuck(answer: IAnswer): boolean {
+    const notebook = this._panel.content.model!.sharedModel;
+    return readTasks(answer).some(
+      task =>
+        task.state === 'stuck' ||
+        isSilent(task, this._options.lastSign(notebook, answer.id, task.name))
+    );
+  }
+
   private _needsPerson(answer: IAnswer, all: IAnswer[]): boolean {
-    const { answers, lastSign, prompts } = this._options;
+    const { answers, prompts } = this._options;
     const { localPath } = this._panel.context;
     const notebook = this._panel.content.model!.sharedModel;
     const outdated = isPrompt(answer)
@@ -251,11 +265,6 @@ export class NotebookView implements IDisposable {
       hasOpenDispute(answer) ||
       questionRun(answer).undecided !== undefined ||
       prompts.chats.state(answer.id, localPath)?.kind === 'permission' ||
-      readTasks(answer).some(
-        task =>
-          task.state === 'stuck' ||
-          isSilent(task, lastSign(notebook, answer.id, task.name))
-      ) ||
       (outdated === 'older' && !answers.isRunning(notebook, answer))
     );
   }
