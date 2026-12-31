@@ -8,6 +8,7 @@
 - Assumptions about cut-offs and limits, such as an error of at most 10%, have an icon of their own, `threshold`.
 - The assumptions that all tasks of a question share can have icons too.
 - The View menu has the panel "Agents and Answers".
+- Claude Code, Codex and Pi no longer need Node.js: use `pip install "whybook-groundwork[claude]"`, `[codex]` or `[pi]`.
 
 ### Changed
 

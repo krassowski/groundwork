@@ -41,6 +41,10 @@ dynamic = ["version", "description", "authors", "urls", "keywords"]
 chat = [
     "jupyter-ai>=3.3,<4",
 ]
+# Questions from the notebook, with the adapter that connects Jupyter AI to the agent.
+claude = ["whybook-groundwork[chat]", "jupyter-claude-acp"]
+codex = ["whybook-groundwork[chat]", "jupyter-codex-acp"]
+pi = ["whybook-groundwork[chat]", "jupyter-pi-acp"]
 # A kernel in a sandbox, for notebooks and agents that one does not trust.
 sandbox = [
     "kernel-sandbox>=0.3.0",

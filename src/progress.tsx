@@ -5,11 +5,11 @@ import type { Chats, IPermission, SentState } from './chat';
 import { LinkButton } from './controls';
 import { shownCode } from './format';
 
-/** Agents of Jupyter AI, with the command that installs each one. */
+/** Agents of Jupyter AI, with the command that installs the adapter of each one. */
 const AGENTS = [
-  ['Claude', 'npm install -g @agentclientprotocol/claude-agent-acp'],
-  ['Codex', 'npm install -g @agentclientprotocol/codex-acp'],
-  ['Pi', 'npm install -g pi-acp @earendil-works/pi-coding-agent']
+  ['Claude', 'pip install jupyter-claude-acp'],
+  ['Codex', 'pip install jupyter-codex-acp'],
+  ['Pi', 'pip install jupyter-pi-acp']
 ];
 const JUPYTER_AI_DOCS = 'https://jupyter-ai.readthedocs.io/';
 
@@ -23,7 +23,7 @@ export function Problem(props: {
       {text === 'no agent' ? (
         <>
           {trans.__(
-            'Jupyter AI found no agent on this computer. Install one, sign in to it in a terminal, and start JupyterLab again:'
+            'Jupyter AI found no agent on this computer. Install one and sign in to it in a terminal. Then install its adapter, and start JupyterLab again:'
           )}
           <dl className="groundwork-install">
             {AGENTS.map(([name, command]) => (

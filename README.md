@@ -18,7 +18,10 @@ Whybook Groundwork is an extension of JupyterLab and Jupyter Notebook 7. Your ag
 ## Install
 
 ```bash
-pip install "whybook-groundwork[chat]"
+pip install "whybook-groundwork[claude]"  # Claude Code
+pip install "whybook-groundwork[codex]"   # Codex
+pip install "whybook-groundwork[pi]"      # Pi
+pip install "whybook-groundwork[chat]"    # OpenCode, Copilot, Goose and others
 ```
 
 Requirements:
@@ -28,14 +31,7 @@ Requirements:
 - Jupyter AI 3.3 or later (3.x)
 - A kernel, such as Python or R
 
-OpenCode, Copilot and Goose work without more steps. Claude Code and Codex need a connector, installed with [Node.js](https://nodejs.org/) 22 or later:
-
-```bash
-npm install -g @agentclientprotocol/claude-agent-acp  # Claude Code
-npm install -g @agentclientprotocol/codex-acp         # Codex
-```
-
-The [documentation of Jupyter AI](https://jupyter-ai.readthedocs.io/) lists the other agents.
+Install the agent itself too, and sign in to it in a terminal. The [documentation of Jupyter AI](https://jupyter-ai.readthedocs.io/) lists all agents.
 
 Then ask your first question:
 
