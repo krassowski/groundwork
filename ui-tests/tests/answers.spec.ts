@@ -1068,6 +1068,23 @@ test("No button asks an agent without Jupyter AI's chat", async ({
   await expect(page.locator('[data-jp-item-name="ask"]')).toBeHidden();
 });
 
+test('Folded code has no empty column in a narrow window', async ({
+  page,
+  tmpPath
+}) => {
+  await newNotebook(page, tmpPath);
+  await answer(page, REQUEST);
+  await page.setViewportSize({ width: 700, height: 600 });
+  const cell = page.locator('.groundwork-code').last();
+  const folded = cell.locator('.jp-Placeholder-content');
+  const [code, whole] = [
+    (await folded.boundingBox())!,
+    (await cell.boundingBox())!
+  ];
+  // The number of the cell takes 64 pixels in a wide window.
+  expect(code.x - whole.x).toBeLessThan(40);
+});
+
 test('A sent question shows its heading in a narrow window', async ({
   page,
   tmpPath

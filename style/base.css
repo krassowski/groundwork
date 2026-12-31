@@ -738,6 +738,15 @@
   .groundwork-prompt-footer {
     padding-left: var(--jp-code-padding);
   }
+
+  /* JupyterLab keeps the empty column of the number only for folded code. */
+  .groundwork-code .jp-Placeholder-prompt {
+    display: none;
+  }
+
+  .groundwork-code .jp-Placeholder-content {
+    margin-left: var(--jp-code-padding);
+  }
 }
 
 .groundwork-prompt-line {

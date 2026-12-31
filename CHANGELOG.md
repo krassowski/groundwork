@@ -6,6 +6,10 @@
 
 - Answers from an agent now have an "AI" label. Hover over it to see the name of the agent.
 
+### Fixed
+
+- In a window of at most 760 pixels, the folded code of an answer had a wide empty margin.
+
 ## 0.2.0
 
 ### Added
