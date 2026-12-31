@@ -403,6 +403,7 @@ test.describe('A split question', () => {
       stuck: true
     });
     const tile = page.getByRole('button', { name: /^1: / });
+    await expect(tile).toHaveAttribute('data-state', 'stuck');
     const words = tile.locator('.groundwork-tile-name');
     const color = await words.evaluate(node => getComputedStyle(node).color);
     await expect(tile.locator('.jp-icon3')).toHaveCSS('fill', color);
