@@ -1,6 +1,8 @@
 import type { IAssumption, IQuestionRecord } from '../format';
 import type { ISplice } from '../text';
 import {
+  paragraphsOf,
+  piecesOf,
   readAssumptions,
   readDisputes,
   readQuestion,
@@ -10,6 +12,7 @@ import {
   spliceKept,
   spliceResolved,
   spliceOption,
+  wordsOf,
   writeQuestion
 } from '../text';
 
@@ -380,6 +383,29 @@ describe('readRecord', () => {
     const record = { id: 'b2', agent: 'Codex', assumes: [] };
     const asked = { ...record, asked: 'in the chat' as const };
     expect(readRecord(writeQuestion('How long?', asked))).toEqual(asked);
+  });
+});
+
+describe('the text that a person added', () => {
+  const code = 'The page has `<!-- total -->` twice.';
+
+  it('keeps a comment between backticks in a paragraph', () => {
+    const text = `${writeQuestion('How?', record())}\n\n${code}`;
+    expect(paragraphsOf(text)).toEqual([code]);
+  });
+
+  it('keeps a comment between backticks below an assumption', () => {
+    expect(piecesOf(`- a\n  <!-- or: b -->\n  ${code}`)).toEqual([
+      `- a\n  ${code}`
+    ]);
+  });
+
+  it('keeps a comment between backticks in an answer in words', () => {
+    expect(wordsOf(`### How?\n\n<!-- answer a1 -->\n\n${code}`)).toBe(code);
+  });
+
+  it('leaves out other comments', () => {
+    expect(wordsOf('### How?\n\na <!-- b -->\n<!--\nc\n-->')).toBe('a');
   });
 });
 

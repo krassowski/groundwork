@@ -285,13 +285,20 @@ export function canHaveCode(source: string): boolean {
   );
 }
 
+/** A comment between backticks is code, so it stays. */
+function withoutComments(text: string): string {
+  return commentsIn(text).reduceRight(
+    (rest, { start, end }) => rest.slice(0, start) + rest.slice(end),
+    text
+  );
+}
+
 export function wordsOf(source: string): string {
-  return source
+  const own = source
     .replace(HEADING, '')
     .replace(DISPUTE, '')
-    .replace(/^>$/gm, '')
-    .replace(/<!--[^]*?-->/g, '')
-    .trim();
+    .replace(/^>$/gm, '');
+  return withoutComments(own).trim();
 }
 
 /** Without the question, its assumptions, its links and its disputes. */
@@ -301,13 +308,13 @@ export function paragraphsOf(source: string): string[] {
       text.slice(0, text.lastIndexOf('\n', start) + 1) + text.slice(end),
     source
   );
-  return own
+  const added = own
     .replace(HEADING, '')
     .replace(ASSUMES, '')
     .replace(/^Builds on: .*<!-- *from .*$/m, '')
     .replace(DISPUTE, '')
-    .replace(/^>$/gm, '')
-    .replace(/<!--[^]*?-->/g, '')
+    .replace(/^>$/gm, '');
+  return withoutComments(added)
     .split(/\n\s*\n/)
     .map(paragraph => paragraph.trim())
     .filter(paragraph => paragraph !== '');
@@ -316,9 +323,7 @@ export function paragraphsOf(source: string): string[] {
 /** Each assumption in the words of its first option, and each paragraph. */
 export function piecesOf(source: string): string[] {
   const items = readItems(source).map(({ start, end }, i) => {
-    const [, ...more] = source
-      .slice(start, end)
-      .replace(/ *<!--[^]*?-->/g, '')
+    const [, ...more] = withoutComments(source.slice(start, end))
       .split('\n')
       .filter(line => line.trim() !== '');
     const [first] = readAssumptions(source)[i].assumption.options;
