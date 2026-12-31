@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Answers from an agent now have an "AI" label. Hover over it to see the name of the agent.
+
 ## 0.2.0
 
 ### Added

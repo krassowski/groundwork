@@ -132,6 +132,20 @@ test.describe('An answer in a notebook', () => {
     );
   });
 
+  test('has the "AI" label on the line of what it assumes', async ({
+    page
+  }) => {
+    await answer(page, { ...REQUEST, agent: 'Claude' });
+    const boxes = [
+      page.getByRole('img', { name: 'Written by Claude' }),
+      page.locator('.groundwork-question strong')
+    ].map(async element => (await element.boundingBox())!);
+    const [mark, words] = await Promise.all(boxes);
+    const middle = mark.y + mark.height / 2;
+    expect(middle).toBeGreaterThan(words.y);
+    expect(middle).toBeLessThan(words.y + words.height);
+  });
+
   test('shows a printed sentence in the font of text', async ({ page }) => {
     await answer(page, REQUEST);
     const sentence = page.locator('.groundwork-sentences').first();

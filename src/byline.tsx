@@ -54,16 +54,12 @@ export function Byline(props: IBylineProps): JSX.Element {
       </span>
     );
   }
-  const words = [
-    ...(agent ? [trans.__('Written by %1', agent)] : []),
-    ...(asked === 'in the chat' ? [trans.__('Asked in the chat')] : []),
-    ...(asked === 'outside JupyterLab'
-      ? [trans.__('Asked outside JupyterLab')]
-      : [])
-  ];
+  const words = {
+    'in the chat': trans.__('Asked in the chat'),
+    'outside JupyterLab': trans.__('Asked outside JupyterLab')
+  };
   return (
     <>
-      {words.join(' · ')}
       {onChange && (
         <span className="groundwork-on-hover">
           <LinkButton onClick={() => setText(draft ?? question)}>
@@ -71,6 +67,27 @@ export function Byline(props: IBylineProps): JSX.Element {
           </LinkButton>
         </span>
       )}
+      {asked && <span>{words[asked]}</span>}
+      {agent && <AiMark agent={agent} trans={trans} />}
     </>
+  );
+}
+
+/** Whybook has the same label beside what a model wrote. */
+function AiMark(props: {
+  agent: string;
+  trans: TranslationBundle;
+}): JSX.Element {
+  const { agent, trans } = props;
+  const words = trans.__('Written by %1', agent);
+  return (
+    <span
+      className="groundwork-ai-mark"
+      role="img"
+      title={words}
+      aria-label={words}
+    >
+      {trans.__('AI')}
+    </span>
   );
 }

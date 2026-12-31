@@ -12,11 +12,40 @@
   padding-left: 10px;
 }
 
+/* At the right end of the line below the question, which often says "Assumes:". */
 .groundwork-byline {
+  align-items: center;
   color: var(--jp-ui-font-color2);
-  display: block;
+  display: flex;
+  float: right;
   font-size: var(--jp-ui-font-size1);
-  margin-bottom: 0.5em;
+  gap: 10px;
+  margin-left: 10px;
+}
+
+.groundwork-byline:has(.groundwork-edit-question) {
+  display: block;
+  float: none;
+  margin: 0 0 0.5em;
+}
+
+.groundwork-ai-mark {
+  --groundwork-ai: color-mix(
+    in srgb,
+    var(--jp-brand-color0) 72%,
+    var(--jp-ui-font-color0)
+  );
+
+  border: 1px solid color-mix(in srgb, var(--groundwork-ai) 45%, transparent);
+  border-radius: 2px;
+  color: var(--groundwork-ai);
+  cursor: default;
+  font-family: var(--jp-ui-font-family);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 13px;
+  padding: 0 3px;
 }
 
 .jp-MarkdownOutput .groundwork-changed {
@@ -1190,7 +1219,6 @@
 
 /* Hidden by opacity, so that the text does not move when the link appears. */
 .groundwork-on-hover {
-  margin-left: 10px;
   opacity: 0;
 }
 
