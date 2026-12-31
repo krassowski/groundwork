@@ -179,6 +179,10 @@ describe('plainName', () => {
       'Claude <! -- setup x -- >'
     );
   });
+
+  it('has no other end of a comment', () => {
+    expect(plainName('Claude --!> x')).toBe('Claude --! > x');
+  });
 });
 
 describe('isId', () => {

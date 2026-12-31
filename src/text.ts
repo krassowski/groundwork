@@ -83,13 +83,13 @@ const CHANGED_WORDS = / \*Changed from: (.*)\*$/;
 /** The names that `Coordinator` gives, so that a path cannot leave the folder. */
 const FOLDER = /^[\p{L}\p{N}_-]+$/u;
 
-/** Code can have the characters that end a comment. */
+/** Code can have the characters that end a comment. Browsers end one at `--!>` too. */
 function hide(text: string): string {
-  return text.replace(/-->/g, '--&gt;');
+  return text.replace(/--(!?)>/g, '--$1&gt;');
 }
 
 function unhide(text: string): string {
-  return text.replace(/--&gt;/g, '-->');
+  return text.replace(/--(!?)&gt;/g, '--$1>');
 }
 
 /** The body is indented, so that none of its lines is a heading. */

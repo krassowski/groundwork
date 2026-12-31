@@ -382,7 +382,7 @@ function visible(text: string): string {
 export function plainName(name: string): string {
   return visible(oneLine(name.replace(/\p{Cc}/gu, ' ')))
     .replace(/<!--/g, '<! --')
-    .replace(/-->/g, '-- >');
+    .replace(/--(!?)>/g, '--$1 >');
 }
 
 const LINE_BREAKS = /[\r\n\v\f\x85\p{Zl}\p{Zp}]+/gu;

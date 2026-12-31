@@ -64,6 +64,13 @@ describe('writeQuestion', () => {
     expect(writeQuestion('How long do children wait?', record())).toBe(TEXT);
   });
 
+  it('keeps all words of an option in its comment on a page', () => {
+    const options = [{ text: 'a' }, { text: 'b --!> <img src="x">' }];
+    const page = document.createElement('div');
+    page.innerHTML = writeQuestion('How?', record({ assumes: [{ options }] }));
+    expect(page.querySelector('img')).toBeNull();
+  });
+
   it('writes the icon of an assumption as a comment', () => {
     const assumes = [{ ...child, icon: 'people' as const }];
     expect(writeQuestion('How long?', record({ assumes }))).toContain(
@@ -149,6 +156,10 @@ describe('readRecord', () => {
           }
         ]
       }
+    ],
+    [
+      'an option that has the other end of a comment',
+      { assumes: [{ options: [{ text: 'a' }, { text: 'b --!> c' }] }] }
     ],
     [
       'two changes of one option',
