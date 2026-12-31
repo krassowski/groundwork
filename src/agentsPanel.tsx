@@ -177,6 +177,7 @@ export function AgentsList(props: IAgentsPanelOptions): JSX.Element {
     asks: trans.__('Need your answer'),
     stuck: trans.__('Stuck'),
     working: trans.__('Working'),
+    critical: trans.__('Done, critical'),
     look: trans.__('Done, need a look'),
     stopped: trans.__('Stopped by you'),
     waiting: trans.__('Waiting for an agent'),
@@ -266,6 +267,7 @@ export function AgentsList(props: IAgentsPanelOptions): JSX.Element {
 const BAR: AgentState[] = [
   'done',
   'look',
+  'critical',
   'working',
   'stuck',
   'stopped',
@@ -310,7 +312,11 @@ function QuestionRow(
         <span className="groundwork-progress-about">
           <span>{PathExt.basename(notebook)}</span>
           <span>
-            {trans.__('%1 of %2 done', count('done', 'look'), tasks.length)}
+            {trans.__(
+              '%1 of %2 done',
+              count('done', 'look', 'critical'),
+              tasks.length
+            )}
             {stuck > 0 && (
               <>
                 {' · '}

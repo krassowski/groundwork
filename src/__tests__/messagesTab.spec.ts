@@ -252,7 +252,7 @@ describe('the agents of a question', () => {
       talk.write('Peru', { look: true });
       (await link('Show it in the notebook'))!.click();
       expect(showFinding).toHaveBeenCalledWith(fake.panel, talk.id, {
-        filter: 'look'
+        filter: 'open'
       });
     });
 

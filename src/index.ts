@@ -29,7 +29,12 @@ import { Signal } from '@lumino/signaling';
 import type { Answers, ICodeResult } from './answers';
 import type { AutoStart } from './autoStart';
 import type { BackgroundNotebooks } from './background';
-import type { Coordinator, IFinding, INewMessage } from './coordinator';
+import type {
+  Coordinator,
+  IFinding,
+  INewMessage,
+  IRating
+} from './coordinator';
 import { TableOfContentsMarks } from './tableOfContents';
 import { CurrentNotebook } from './current';
 import type { IAnswerLink } from './format';
@@ -57,6 +62,7 @@ export namespace CommandIDs {
   export const nextTask = 'groundwork:next-task';
   export const tell = 'groundwork:tell';
   export const showDifferences = 'groundwork:show-differences';
+  export const rateFindings = 'groundwork:rate-findings';
   export const tryCode = 'groundwork:try';
   export const dispute = 'groundwork:dispute';
   export const suggest = 'groundwork:suggest';
@@ -828,6 +834,40 @@ const plugin: JupyterFrontEndPlugin<void> = {
         const choice = args as unknown as ITasksChoice;
         coordinator.showDifferences(panel, args.question_id as string, choice);
         return { options: choice.options.length };
+      }
+    });
+
+    app.commands.addCommand(CommandIDs.rateFindings, {
+      label: trans.__('Set the Levels of the Findings'),
+      describedBy: {
+        args: {
+          type: 'object',
+          required: ['question_id', 'critical', 'look', 'note', 'why'],
+          properties: {
+            notebook: NOTEBOOK_ARGUMENT,
+            question_id: { type: 'string' },
+            critical: { type: 'array', items: { type: 'string' } },
+            look: { type: 'array', items: { type: 'string' } },
+            note: { type: 'array', items: { type: 'string' } },
+            why: { type: 'string' }
+          }
+        }
+      },
+      execute: async args => {
+        const { coordinator } = await load();
+        const panel = await panelWithTasks(args);
+        const { critical, look, note, why } = args as unknown as IRating;
+        coordinator.rate(panel, args.question_id as string, {
+          critical,
+          look,
+          note,
+          why
+        });
+        return {
+          critical: critical.length,
+          look: look.length,
+          note: note.length
+        };
       }
     });
 

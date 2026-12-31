@@ -8,6 +8,7 @@ import { answerKey } from './format';
 import {
   isHalted,
   isSilent,
+  levelOf,
   needsLook,
   readTasks,
   workLimitsOf
@@ -16,12 +17,20 @@ import { sentTo } from './prompt';
 import { hasSuggestion, suggestionOf } from './suggest';
 
 export type AgentState =
-  'asks' | 'stuck' | 'working' | 'look' | 'stopped' | 'waiting' | 'done';
+  | 'asks'
+  | 'stuck'
+  | 'working'
+  | 'critical'
+  | 'look'
+  | 'stopped'
+  | 'waiting'
+  | 'done';
 
 export const STATES: AgentState[] = [
   'asks',
   'stuck',
   'working',
+  'critical',
   'look',
   'stopped',
   'waiting',
@@ -128,7 +137,7 @@ function taskRows(
       key: `${answer.id}/${task.name}`,
       title: task.name,
       state: needsLook(task)
-        ? 'look'
+        ? (levelOf(task) as 'critical' | 'look')
         : isSilent(task, last?.at)
           ? 'stuck'
           : isHalted(task, halted)

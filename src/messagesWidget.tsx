@@ -106,7 +106,7 @@ export class MessagesWidget extends ReactWidget {
           load={load}
           onShowQuestion={() => this._options.showFinding()}
           onShowFinding={name => this._options.showFinding({ name })}
-          onShowLook={() => this._options.showFinding({ filter: 'look' })}
+          onShowLook={() => this._options.showFinding({ filter: 'open' })}
           onShowStuck={() => this._options.showFinding({ filter: 'stuck' })}
           onShowDependent={each =>
             this._options.showAnswer(each.notebook, each.id)

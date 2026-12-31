@@ -882,7 +882,7 @@ describe('TasksGrid', () => {
   it('lists the findings that need a look for another place', async () => {
     const tasks = [task('Chile', { ...done, look: true }), task('Peru', done)];
     draw({ tasks });
-    draw({ tasks, wanted: { filter: 'look' } });
+    draw({ tasks, wanted: { filter: 'open' } });
     await act(async () => undefined);
     const names = [...host.querySelectorAll('.groundwork-tile-name')];
     expect(names.map(each => each.textContent)).toEqual(['Chile']);
@@ -980,6 +980,70 @@ describe('TasksGrid', () => {
     expect(host.querySelector('.groundwork-messages li')!.textContent).toBe(
       'You: a\\u200bb'
     );
+  });
+
+  describe('with findings of three levels', () => {
+    const levels = { Chile: 'note', Iran: 'look', Peru: 'critical' } as const;
+    const tasks = Object.entries(levels).map(([name, level]) =>
+      task(name, { ...done, look: true, level })
+    );
+    const icons = (): (string | null)[] =>
+      [...host.querySelectorAll('.groundwork-tile [data-icon]')].map(each =>
+        each.getAttribute('data-icon')
+      );
+
+    it('shows each level as an icon', () => {
+      draw({ tasks });
+      expect(icons()).toEqual([
+        'groundwork:note',
+        'ui-components:error',
+        'groundwork:critical'
+      ]);
+    });
+
+    it('counts the findings of each level', () => {
+      draw({ tasks });
+      const summary = host.querySelector('.groundwork-summary')!;
+      expect(summary.textContent).toBe(
+        '3 of 3 tasks done1 critical1 needs a look1 note'
+      );
+    });
+
+    it.each([
+      ['Critical', 'Peru'],
+      ['Need a look', 'Iran'],
+      ['Notes', 'Chile']
+    ])('lists only the findings of the level "%s"', async (words, name) => {
+      draw({ tasks });
+      await click(words);
+      expect(names()).toEqual([name]);
+    });
+
+    it('shows what the critical findings change', () => {
+      draw({ tasks, why: 'Without Peru, the mean is 2.' });
+      expect(host.textContent).toContain('Without Peru, the mean is 2.');
+    });
+
+    it('opens the critical finding first after a decision', async () => {
+      draw({ tasks: [task('Kenya', { ...done, look: true }), ...tasks] });
+      await click('Kenya');
+      await click('It is right');
+      const opened = host.querySelector(
+        '.groundwork-tile[aria-pressed="true"]'
+      );
+      expect(opened!.textContent).toBe('Peru');
+    });
+
+    it('shows a spinner for a finding that an agent will compare', () => {
+      const chile = task('Chile', { ...done, look: true });
+      draw({ tasks: [chile, tasks[1]], comparing: true });
+      expect(icons()).toEqual(['groundwork:comparing', 'ui-components:error']);
+    });
+
+    it('shows no spinner when no agent will compare the findings', () => {
+      draw({ tasks: [task('Chile', { ...done, look: true })] });
+      expect(icons()).toEqual(['ui-components:error']);
+    });
   });
 
   describe('with two findings that need a look', () => {

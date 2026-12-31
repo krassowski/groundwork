@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client';
 
 import type { IMessagesViewProps } from '../messagesView';
 import { MessagesView } from '../messagesView';
-import { haltTasks, resumeTask } from '../tasks';
+import { haltTasks, resumeTask, writeLevels } from '../tasks';
 import { at, Talk } from './talk';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -245,6 +245,14 @@ describe('MessagesView', () => {
     await draw();
     const icon = host.querySelector('.groundwork-legend [data-icon]');
     expect(icon?.getAttribute('data-icon')).toBe('ui-components:error');
+  });
+
+  it('explains the icon of a critical finding', async () => {
+    talk.write('Peru', { started: at(5), at: at(50), look: true });
+    writeLevels(talk.notebook, talk.id, { Peru: 'critical' }, 'a');
+    await draw();
+    const icon = host.querySelector('.groundwork-legend [data-icon]');
+    expect(icon?.getAttribute('data-icon')).toBe('groundwork:critical');
   });
 
   it('explains the icon of a task that is stuck', async () => {

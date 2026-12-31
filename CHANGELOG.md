@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- When all tasks are done, the agent marks the findings that change a result as critical, and those that change none as notes. A sentence above the tiles says what the critical findings change.
+
 ### Changed
 
 - Answers from an agent now have an "AI" label. Hover over it to see the name of the agent.

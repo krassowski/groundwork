@@ -54,7 +54,8 @@ import type {
   IAssumption,
   IDispute,
   IMessage,
-  ITasksOption
+  ITasksOption,
+  Level
 } from './format';
 import {
   answerKey,
@@ -149,6 +150,7 @@ export interface IAnswerSummary {
     before?: string;
     decision?: string;
     needs_look?: boolean;
+    level?: Level;
     assumed_differently?: string;
     outdated?: string;
     /** Only the open ones. */
@@ -1581,7 +1583,7 @@ function tasksForAgent(
   answer: IAnswer
 ): Pick<IAnswerSummary, 'tasks' | 'messages' | 'options'> {
   const tasks = readTasks(answer).map(task => {
-    const { name, look, notebook, disputes, changed } = task;
+    const { name, look, level, notebook, disputes, changed } = task;
     const { state, why, finding, before, assumed_differently, decision } = task;
     // The page shows the earlier finding only in these states.
     const showsBefore = state !== 'done' || decision === 'corrected';
@@ -1594,6 +1596,7 @@ function tasksForAgent(
       ...(assumed_differently ? { assumed_differently } : {}),
       ...(decision ? { decision } : {}),
       ...(look === undefined ? {} : { needs_look: look }),
+      ...(level ? { level } : {}),
       ...(changed ? { outdated: CHANGED_TASK[changed] } : {}),
       ...(disputes.length > 0 ? { disputes } : {}),
       ...(notebook

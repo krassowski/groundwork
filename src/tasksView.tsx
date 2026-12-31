@@ -7,10 +7,17 @@ import * as React from 'react';
 
 import { LinkButton, Marked, Outputs } from './controls';
 import { Countdown, pauseOnUse } from './countdown';
-import type { IDispute, IMessage, ISplit, ITasksOption } from './format';
+import type { IDispute, IMessage, ISplit, ITasksOption, Level } from './format';
 import { shownCode, withoutMarks } from './format';
 import { duration } from './agents';
-import { agentsIcon, doubleCheckIcon, stuckIcon } from './icons';
+import {
+  agentsIcon,
+  comparingIcon,
+  criticalIcon,
+  doubleCheckIcon,
+  noteIcon,
+  stuckIcon
+} from './icons';
 import type { ILink, Picked } from './messages';
 import { FindingMoves, scrollToFinding } from './moves';
 import type { IWantedTask } from './questionView';
@@ -19,6 +26,8 @@ import type { IDoubleChecked, ITask, ITasksChoice } from './tasks';
 import {
   choicesOf,
   isReopened,
+  isUnrated,
+  levelOf,
   needsLook,
   sampleOf,
   uncheckedTasks,
@@ -66,6 +75,10 @@ export interface ITasksGridProps {
   hasStarted?: boolean;
   onPause: () => void;
   asked?: boolean;
+  /** Whether an agent will probably still set the levels of the findings. */
+  comparing?: boolean;
+  /** What the critical findings change. */
+  why?: string;
   /** In its instructions and setup, `{task}` stands for the name of a task. */
   split: Pick<ISplit, 'instructions' | 'setup'>;
   /** What the person added for the agents. */
@@ -108,23 +121,27 @@ export interface ITasksGridProps {
 }
 
 export type TileState =
-  'waiting' | 'working' | 'stuck' | 'stopped' | 'done' | 'checked' | 'look';
+  'waiting' | 'working' | 'stuck' | 'stopped' | 'done' | 'checked' | Level;
 
 const STATE_ICONS: Partial<Record<TileState, LabIcon>> = {
   stuck: stuckIcon,
   stopped: stopIcon,
   done: checkIcon,
   checked: doubleCheckIcon,
-  look: errorIcon
+  critical: criticalIcon,
+  look: errorIcon,
+  note: noteIcon
 };
 
 /** A screen reader gets the words of the state from the label beside the icon. */
 export const StateIcon = React.memo(function StateIcon({
-  state
+  state,
+  isComparing
 }: {
   state: TileState;
+  isComparing?: boolean;
 }): JSX.Element {
-  const Icon = STATE_ICONS[state];
+  const Icon = isComparing ? comparingIcon : STATE_ICONS[state];
   return (
     <span className="groundwork-state-icon" aria-hidden="true">
       {Icon && <Icon.react tag="span" />}
@@ -133,8 +150,9 @@ export const StateIcon = React.memo(function StateIcon({
 });
 
 export function tileState(task: ITask): TileState {
-  if (needsLook(task)) {
-    return 'look';
+  const level = levelOf(task);
+  if (level) {
+    return level;
   }
   return task.state === 'done' && task.decision ? 'checked' : task.state;
 }
@@ -149,7 +167,9 @@ export function stateWords(
     stopped: trans.__('stopped by you'),
     done: trans.__('done'),
     checked: trans.__('checked by you'),
-    look: trans.__('needs a look')
+    critical: trans.__('critical'),
+    look: trans.__('needs a look'),
+    note: trans.__('note')
   };
 }
 
@@ -232,14 +252,34 @@ function sharedStart(a: string, b: string): number {
 
 interface IFilter {
   kind:
-    'look' | 'stuck' | 'different' | 'sample' | 'unchecked' | 'double-checked';
+    | Level
+    /** The findings that are critical or need a look. */
+    | 'open'
+    | 'stuck'
+    | 'different'
+    | 'sample'
+    | 'unchecked'
+    | 'double-checked';
   /** The tasks of a random sample or of a double-check, which stay the same while they are shown. */
   names?: string[];
 }
 
+/** A finding leaves these lists when the person decides about it. */
+const LEAVES: IFilter['kind'][] = [
+  'critical',
+  'look',
+  'note',
+  'open',
+  'unchecked'
+];
+
 function passes(task: ITask, filter: IFilter | null): boolean {
   switch (filter?.kind) {
+    case 'critical':
     case 'look':
+    case 'note':
+      return levelOf(task) === filter.kind;
+    case 'open':
       return needsLook(task);
     case 'stuck':
       return task.state === 'stuck';
@@ -269,7 +309,7 @@ function earlierFinding(task: ITask, trans: TranslationBundle): string {
 
 export function TasksGrid(props: ITasksGridProps): JSX.Element {
   const { silent, wanted, options, shown, onShow, trans } = props;
-  const { split, note } = props;
+  const { split, note, comparing, why } = props;
   const tasks = withSilent(props.tasks, ({ name }) => silent.includes(name));
   const [filter, setFilter] = React.useState<IFilter | null>(null);
   const [search, setSearch] = React.useState('');
@@ -317,9 +357,11 @@ export function TasksGrid(props: ITasksGridProps): JSX.Element {
   const openNext = (): boolean => {
     const place = listed.findIndex(each => each.name === chosen);
     const others = [...listed.slice(place + 1), ...listed.slice(0, place)];
-    const next = others.find(
-      filter?.kind === 'unchecked' ? isUnchecked : needsLook
-    );
+    const next =
+      filter?.kind === 'unchecked' || filter?.kind === 'note'
+        ? others.find(each => passes(each, filter))
+        : (others.find(each => levelOf(each) === 'critical') ??
+          others.find(needsLook));
     if (next) {
       choose(next.name, true);
     }
@@ -345,7 +387,7 @@ export function TasksGrid(props: ITasksGridProps): JSX.Element {
       const hasNext = openNext();
       setDecided(hasNext ? decision[0] : null);
       if (!hasNext) {
-        focusTile(filter?.kind === 'look' || filter?.kind === 'unchecked');
+        focusTile(filter !== null && LEAVES.includes(filter.kind));
       }
       props.onDecide(...decision);
     },
@@ -386,7 +428,7 @@ export function TasksGrid(props: ITasksGridProps): JSX.Element {
   return (
     <div className="groundwork-tasks" {...pauseOnUse(props.onPause)}>
       <div className="groundwork-summary-line">
-        <Summary tasks={tasks} onRelease={props.onRelease} trans={trans} />
+        <Summary {...props} tasks={tasks} />
         <LinkButton onClick={() => props.onShowMessages()}>
           <span className="groundwork-with-icon">
             <agentsIcon.react tag="span" />
@@ -458,6 +500,11 @@ export function TasksGrid(props: ITasksGridProps): JSX.Element {
         )}
         {note && <div>{trans.__('Added later: %1', shownCode(note))}</div>}
       </details>
+      {why && (
+        <div className="groundwork-levels-why">
+          <Marked text={why} />
+        </div>
+      )}
       <div
         ref={tiles}
         className={
@@ -475,6 +522,7 @@ export function TasksGrid(props: ITasksGridProps): JSX.Element {
       >
         {listed.map(each => {
           const state = tileState(each);
+          const isComparing = comparing && isUnrated(each);
           const now =
             each.state === 'waiting'
               ? trans.__('waiting for an agent to do it again')
@@ -491,6 +539,7 @@ export function TasksGrid(props: ITasksGridProps): JSX.Element {
                 type="button"
                 className="groundwork-tile"
                 data-state={state}
+                data-comparing={isComparing ? 'true' : undefined}
                 data-assumed-differently={
                   each.assumed_differently ? 'true' : undefined
                 }
@@ -506,7 +555,7 @@ export function TasksGrid(props: ITasksGridProps): JSX.Element {
                 onClick={() => choose(each.name === chosen ? null : each.name)}
                 data-lm-suppress-shortcuts="true"
               >
-                <StateIcon state={state} />
+                <StateIcon state={state} isComparing={isComparing} />
                 <span className="groundwork-tile-name">{each.name}</span>
                 {asList && (
                   <span className="groundwork-tile-finding">
@@ -578,16 +627,18 @@ function Filters(props: {
   trans: TranslationBundle;
 }): JSX.Element | null {
   const { tasks, filter, onFilter, search, onSearch, trans } = props;
-  const look = tasks.filter(needsLook).length;
+  const levels = countLevels(tasks);
   const stuck = tasks.filter(({ state }) => state === 'stuck').length;
   const different = tasks.filter(task => task.assumed_differently).length;
   const quiet = uncheckedTasks(tasks).length;
   const unchecked = tasks.filter(isUnchecked).length;
   const isStarted = tasks.some(task => tileState(task) === 'checked');
   const choices: { kind: IFilter['kind']; words: string }[] = [
-    ...(look > 0 || filter?.kind === 'look'
-      ? [{ kind: 'look' as const, words: trans.__('Need a look') }]
-      : []),
+    ...[
+      { kind: 'critical' as const, words: trans.__('Critical') },
+      { kind: 'look' as const, words: trans.__('Need a look') },
+      { kind: 'note' as const, words: trans.__('Notes') }
+    ].filter(({ kind }) => levels[kind] > 0 || filter?.kind === kind),
     ...(stuck > 0 || filter?.kind === 'stuck'
       ? [{ kind: 'stuck' as const, words: trans.__('Stuck') }]
       : []),
@@ -615,7 +666,8 @@ function Filters(props: {
     return null;
   }
   const counts = {
-    look,
+    ...levels,
+    open: null,
     stuck,
     different,
     unchecked,
@@ -805,16 +857,23 @@ function Messages(props: ITasksGridProps): JSX.Element | null {
   );
 }
 
-function Summary(props: {
-  tasks: ITask[];
-  onRelease: (tasks: ITask[]) => void;
-  trans: TranslationBundle;
-}): JSX.Element {
-  const { tasks, onRelease, trans } = props;
+function countLevels(tasks: ITask[]): Record<Level, number> {
+  const count = (level: Level): number =>
+    tasks.filter(task => levelOf(task) === level).length;
+  return {
+    critical: count('critical'),
+    look: count('look'),
+    note: count('note')
+  };
+}
+
+function Summary(props: ITasksGridProps): JSX.Element {
+  const { tasks, comparing, onRelease, trans } = props;
   const count = (state: ITask['state']): number =>
     tasks.filter(task => task.state === state).length;
-  const look = tasks.filter(needsLook).length;
+  const { critical, look, note } = countLevels(tasks);
   const done = count('done');
+  const isDone = done === tasks.length;
   const working = count('working');
   const stopped = count('stopped');
   const stuck = tasks.filter(({ state }) => state === 'stuck');
@@ -827,10 +886,26 @@ function Summary(props: {
         </span>
       )}
       {stopped > 0 && <span>{trans.__('%1 stopped', stopped)}</span>}
+      {critical > 0 && (
+        <span className="groundwork-critical">
+          <StateIcon state="critical" />
+          {trans.__('%1 critical', critical)}
+        </span>
+      )}
       {look > 0 && (
         <span className="groundwork-look">
+          <StateIcon state="look" />
           {trans._n('%1 needs a look', '%1 need a look', look)}
         </span>
+      )}
+      {note > 0 && (
+        <span className="groundwork-level-note">
+          <StateIcon state="note" />
+          {trans._n('%1 note', '%1 notes', note)}
+        </span>
+      )}
+      {isDone && comparing && tasks.some(isUnrated) && (
+        <span>{trans.__('not compared yet')}</span>
       )}
       {stuck.length > 0 && (
         <span>

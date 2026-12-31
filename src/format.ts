@@ -240,6 +240,18 @@ export interface IBothRight {
   at: string;
 }
 
+/** What a finding changes in the results of the notebook. */
+export type Level = 'critical' | 'look' | 'note';
+
+/** Set by the agent that compared the findings. */
+export interface ILevels {
+  /** By the names of the tasks. */
+  tasks: { [task: string]: Level };
+  /** What the critical findings change, for the person. */
+  why: string;
+  at: string;
+}
+
 export interface ITasksOption {
   choice?: string;
   text: string;
@@ -277,6 +289,7 @@ export interface IQuestionRun {
   double_check?: IDoubleCheck;
   /** What the agents of the tasks chose differently. */
   differences?: ITasksOption[];
+  levels?: ILevels;
   /** How many tasks agents can take. By default, all of them. */
   task_limit?: number;
   tasks_stopped?: true;

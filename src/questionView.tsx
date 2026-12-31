@@ -64,6 +64,8 @@ import {
   tablePath,
   toDoubleCheck,
   optionsOf,
+  levelsWhy,
+  willCompare,
   writerOf
 } from './tasks';
 import { TasksGrid } from './tasksView';
@@ -96,8 +98,8 @@ export interface IWantedTask {
   id: string;
   /** Not set when no finding opens. */
   name?: string;
-  /** Lists only the findings that need a look, or only the stuck tasks. */
-  filter?: 'look' | 'stuck';
+  /** Lists only the findings that need the person, or only the stuck tasks. */
+  filter?: 'open' | 'stuck';
 }
 
 export interface IViewOptions {
@@ -531,6 +533,10 @@ export class QuestionView implements IDisposable {
     const { limit, halted, note } = workLimitsOf(answer);
     const { localPath } = this._panel.context;
     const { chats } = prompts;
+    const isAsked =
+      chats.isAvailable && chats.state(answer.id, localPath) !== null;
+    // An answer that uses the findings comes after their comparison.
+    const isAnswered = dependentsOf(this._answers, answer.id).length > 0;
     return tasks.length === 0 ? null : (
       <TasksGrid
         tasks={tasks}
@@ -555,7 +561,9 @@ export class QuestionView implements IDisposable {
         startsAfter={autoStart.seconds}
         hasStarted={autoStart.hasStarted(notebook, answer.id)}
         onPause={() => autoStart.pause(notebook, answer.id)}
-        asked={chats.isAvailable && chats.state(answer.id, localPath) !== null}
+        asked={isAsked}
+        comparing={!isAnswered && willCompare(answer, isAsked)}
+        why={levelsWhy(answer)}
         split={answer.record.split!}
         note={note}
         hiddenCells={cellsOfTasks(answer).flatMap(each => each.code).length}

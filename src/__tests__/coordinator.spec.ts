@@ -6,6 +6,7 @@ import type { IAnswer } from '../cells';
 import { findAnswer, writeAnswer } from '../cells';
 import type {
   IFinished,
+  IRating,
   ISplitResult,
   TasksWhereSetting
 } from '../coordinator';
@@ -1076,7 +1077,7 @@ describe('Coordinator', () => {
         await finish(task);
       }
       expect(contents.files.get('data/economies.csv').content).toContain(
-        'Peru,FALSE,Yes'
+        'Peru,FALSE,,Yes'
       );
     });
 
@@ -1169,6 +1170,50 @@ describe('Coordinator', () => {
     expect(() =>
       coordinator.showDifferences(fake.panel, id, { options })
     ).toThrow('in no option: Iran');
+  });
+
+  describe('with the levels of the findings', () => {
+    const rating = { critical: ['Chile'], look: [], note: ['Peru'], why: 'a' };
+    const rate =
+      (change: Partial<IRating> = {}) =>
+      (): void =>
+        coordinator.rate(fake.panel, id, { ...rating, ...change });
+
+    beforeEach(() =>
+      ['Chile', 'Peru', 'Iran'].forEach(name =>
+        writeTask(fake.notebook, id, name, {
+          state: 'done',
+          finding: 'Yes',
+          look: name !== 'Iran'
+        })
+      )
+    );
+
+    it('keeps them', () => {
+      rate()();
+      expect(readTasks(answer()).map(({ level }) => level)).toEqual([
+        'critical',
+        'note',
+        undefined
+      ]);
+    });
+
+    it('takes the ID of a task', () => {
+      rate({ critical: [`${id}/Chile`] })();
+      expect(readTasks(answer())[0].level).toBe('critical');
+    });
+
+    it('refuses a task with two levels', () => {
+      expect(rate({ look: ['Chile'] })).toThrow('has two levels');
+    });
+
+    it('refuses levels that leave out a finding', () => {
+      expect(rate({ note: [] })).toThrow('have no level: Peru');
+    });
+
+    it('refuses a finding that does not need a look', () => {
+      expect(rate({ look: ['Iran'] })).toThrow('needs_look=false');
+    });
   });
 
   it('tells an agent that the person stopped the work', async () => {

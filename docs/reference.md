@@ -12,6 +12,7 @@ This page has the details behind the [README](../README.md), for people who writ
 | `next_task`, `finish_task` | Give a task to an agent, and keep what it found and whose messages it followed, or why it could not do the task |
 | `tell_others` | Writes to the agents of the other tasks, and returns what they wrote. The agent can name the tasks whose message it follows or disagrees with |
 | `show_differences` | Shows you where the agents of a question chose differently |
+| `rate_findings` | Sets how much each finding that needs a look matters: critical when it changes a result, a note when it does not |
 | `dispute_answer` | Disputes an answer of someone else, below the answer |
 | `suggest_change` | Suggests other code for a cell, which you accept or reject |
 | `try_code` | Runs code without writing it in the notebook. In Python and R, it works on copies of your variables |
@@ -78,6 +79,7 @@ The metadata of the cells holds what is not in the text: when code ran, question
 | `groundwork:message:` and an ID | A message to the agents of the tasks, when it was written, the task that it comes from, and the tasks whose message it follows or disagrees with. Your own messages have no task, can name the tasks that they go to, and keep a mark when you take them back |
 | `groundwork:both_right:` and an ID | Two tasks whose different choices you find both right |
 | `groundwork:differences` | What the agents of the tasks chose differently, and when an agent compared them |
+| `groundwork:levels` | Which findings are critical, need a look or are notes, what the critical ones change, and when an agent compared them |
 | `groundwork:task_limit` | How many tasks agents do before the others start, after the countdown or when you start them. The setting "Number of tasks to do first" and "Stop" set it |
 | `groundwork:tasks_stopped`, `groundwork:note` | That you stopped the work on the tasks, and what you wrote for the agents that start later |
 

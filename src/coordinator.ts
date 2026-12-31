@@ -15,6 +15,7 @@ import type {
   INamedTasks,
   ISplit,
   ITaskState,
+  Level,
   TasksWhere
 } from './format';
 import {
@@ -51,6 +52,7 @@ import {
   readTasks,
   refuseShellNames,
   refuseTaskVariable,
+  isUnrated,
   setupOf,
   splitOf,
   stateOf,
@@ -60,6 +62,7 @@ import {
   takeMessages,
   toDoubleCheck,
   unmarkStuck,
+  writeLevels,
   writeMessage,
   writeTask,
   writeSplit,
@@ -120,6 +123,16 @@ export interface IProgress {
   /** Nobody works on these tasks until the person resumes them. */
   stopped: number;
   waiting: number;
+  /** The findings that an agent has to compare. */
+  unrated: number;
+}
+
+/** What an agent gives after it compared the findings, by the names of the tasks. */
+export interface IRating {
+  critical: string[];
+  look: string[];
+  note: string[];
+  why: string;
 }
 
 export interface IFinished extends IProgress {
@@ -571,7 +584,8 @@ export class Coordinator {
       working: count('working'),
       stuck: count('stuck'),
       stopped: count('stopped'),
-      waiting: count('waiting')
+      waiting: count('waiting'),
+      unrated: tasks.filter(isUnrated).length
     };
     if (progress.done === tasks.length) {
       // The code of the next answer can read the table.
@@ -689,6 +703,36 @@ export class Coordinator {
       ...(choice?.trim() ? { choice: oneLine(choice) } : {}),
       options: read
     });
+    this.saveTable(panel, id);
+  }
+
+  rate(panel: NotebookPanel, id: string, { why, ...named }: IRating): void {
+    const answer = requireSplit(panel, id);
+    const levels: { [task: string]: Level } = {};
+    for (const level of ['critical', 'look', 'note'] as const) {
+      for (const each of named[level]) {
+        const { name, look } = requireTask(answer, each);
+        if (!look) {
+          throw new Error(
+            `The finding of "${name}" was given with needs_look=false. Leave it out.`
+          );
+        }
+        if (levels[name]) {
+          throw new Error(`The task "${name}" has two levels. Give it one.`);
+        }
+        levels[name] = level;
+      }
+    }
+    const left = readTasks(answer)
+      .filter(({ look, name, state }) => state === 'done' && look)
+      .map(({ name }) => name)
+      .filter(name => !levels[name]);
+    if (left.length > 0) {
+      throw new Error(
+        `These tasks have no level: ${left.join(', ')}. Put each into critical, look or note.`
+      );
+    }
+    writeLevels(panel.content.model!.sharedModel, id, levels, why);
     this.saveTable(panel, id);
   }
 

@@ -2,7 +2,10 @@ import { LabIcon } from '@jupyterlab/ui-components';
 
 import agentsSvg from '../style/icons/agents.svg';
 import askSvg from '../style/icons/ask.svg';
+import comparingSvg from '../style/icons/comparing.svg';
+import criticalSvg from '../style/icons/critical.svg';
 import doubleCheckSvg from '../style/icons/double-check.svg';
+import noteSvg from '../style/icons/note.svg';
 import pauseSvg from '../style/icons/pause.svg';
 import stuckSvg from '../style/icons/stuck.svg';
 
@@ -27,6 +30,24 @@ export const doubleCheckIcon = new LabIcon({
 export const stuckIcon = new LabIcon({
   name: 'groundwork:stuck',
   svgstr: stuckSvg
+});
+
+/** A finding that changes a result, if it is right. */
+export const criticalIcon = new LabIcon({
+  name: 'groundwork:critical',
+  svgstr: criticalSvg
+});
+
+/** A finding that does not change a result. */
+export const noteIcon = new LabIcon({
+  name: 'groundwork:note',
+  svgstr: noteSvg
+});
+
+/** A finding whose level an agent will set. */
+export const comparingIcon = new LabIcon({
+  name: 'groundwork:comparing',
+  svgstr: comparingSvg
 });
 
 /** The replay of the messages. */

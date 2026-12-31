@@ -336,9 +336,24 @@
   font-weight: 600;
 }
 
-.groundwork-stuck {
+.groundwork-stuck,
+.groundwork-critical {
   color: var(--groundwork-stuck);
   font-weight: 600;
+}
+
+.groundwork-level-note {
+  color: var(--jp-brand-color0);
+  font-weight: 600;
+}
+
+.groundwork-summary .groundwork-state-icon {
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+
+.groundwork-levels-why {
+  margin: 4px 0 8px;
 }
 
 .groundwork-work-controls {
@@ -579,6 +594,25 @@
   font-weight: 600;
 }
 
+.groundwork-tile[data-comparing] {
+  animation: groundwork-comparing 1.6s ease-in-out infinite alternate;
+}
+
+.groundwork-tile[data-comparing] svg {
+  animation: groundwork-turn 1s linear infinite;
+}
+
+.groundwork-tile[data-state='note'] {
+  background: color-mix(
+    in srgb,
+    var(--jp-brand-color1) 12%,
+    var(--jp-layout-color1)
+  );
+  border-color: var(--jp-brand-color1);
+  color: var(--jp-ui-font-color0);
+}
+
+.groundwork-tile[data-state='critical'],
 .groundwork-tile[data-state='stuck'] {
   background: color-mix(
     in srgb,
@@ -592,6 +626,10 @@
     var(--jp-ui-font-color0)
   );
   font-weight: 600;
+}
+
+.groundwork-tile[data-state='critical'] .groundwork-state-icon {
+  color: var(--jp-ui-font-color0);
 }
 
 .groundwork-tile[data-assumed-differently] {
@@ -655,8 +693,26 @@
   }
 }
 
+@keyframes groundwork-comparing {
+  to {
+    background: color-mix(
+      in srgb,
+      var(--jp-warn-color1) 8%,
+      var(--jp-layout-color1)
+    );
+  }
+}
+
+@keyframes groundwork-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .groundwork-tile[data-state='working'],
+  .groundwork-tile[data-comparing],
+  .groundwork-tile[data-comparing] svg,
   .groundwork-agent[data-state='working']::before,
   .groundwork-working::before {
     animation: none;
@@ -920,6 +976,13 @@
   font-weight: 600;
 }
 
+.groundwork-rows [data-state='note'] .groundwork-state-icon,
+.groundwork-rows [data-state='note'] .groundwork-tile-name {
+  color: var(--jp-brand-color0);
+}
+
+.groundwork-rows [data-state='critical'] .groundwork-state-icon,
+.groundwork-rows [data-state='critical'] .groundwork-tile-name,
 .groundwork-rows [data-state='stuck'] .groundwork-state-icon,
 .groundwork-rows [data-state='stuck'] .groundwork-tile-name {
   color: var(--groundwork-stuck);
@@ -1103,6 +1166,8 @@
   background: var(--jp-warn-color1);
 }
 
+.groundwork-agent[data-state='critical']::before,
+.groundwork-progress-bar > [data-state='critical'],
 .groundwork-agent[data-state='stuck']::before,
 .groundwork-progress-bar > [data-state='stuck'] {
   background: var(--jp-error-color1);

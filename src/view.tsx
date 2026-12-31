@@ -21,6 +21,7 @@ import {
 import { closedTask, hideOtherTasks, showTask } from './taskCells';
 import {
   findingsOf,
+  isRecent,
   isSilent,
   LOOK_AGAIN,
   messagesOf,
@@ -239,7 +240,7 @@ export class NotebookView implements IDisposable {
     this._options.markTableOfContents(this._panel, marks);
     window.clearTimeout(this._later);
     const tasks = answers.flatMap(readTasks);
-    if (tasks.some(({ state }) => state === 'working')) {
+    if (tasks.some(task => task.state === 'working' || isRecent(task))) {
       this._later = window.setTimeout(() => this._onChange(), LOOK_AGAIN);
     }
   }

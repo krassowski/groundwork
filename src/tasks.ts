@@ -35,6 +35,7 @@ import type {
   IQuestionRecord,
   IQuestionRun,
   ISplit,
+  Level,
   TasksWhere
 } from './format';
 import type { IConversation } from './messages';
@@ -89,17 +90,33 @@ export interface ITask extends ITaskState {
   changed?: ITaskNews['changed'];
   /** The tasks whose message it used, and whose finding the person corrected since. */
   corrected?: string[];
+  /** Not set for a finding that is newer than the comparison. */
+  level?: Level;
+}
+
+/** Without a comparison of the findings, each one that an agent marked needs a look. */
+export function levelOf(task: ITask): Level | undefined {
+  const { state, look, decision, disputes, changed, corrected } = task;
+  const isMarked = look === true && decision === undefined;
+  const hasNews =
+    disputes.length > 0 || changed !== undefined || corrected !== undefined;
+  if (state !== 'done' || !(isMarked || hasNews)) {
+    return undefined;
+  }
+  if (isMarked && task.level === 'critical') {
+    return 'critical';
+  }
+  return isMarked && !hasNews && task.level === 'note' ? 'note' : 'look';
 }
 
 export function needsLook(task: ITask): boolean {
-  const { state, look, decision, disputes, changed, corrected } = task;
-  return (
-    state === 'done' &&
-    ((look === true && decision === undefined) ||
-      disputes.length > 0 ||
-      changed !== undefined ||
-      corrected !== undefined)
-  );
+  const level = levelOf(task);
+  return level === 'critical' || level === 'look';
+}
+
+/** Whether an agent marked the finding, and none has compared it with the others yet. */
+export function isUnrated(task: ITask): boolean {
+  return levelOf(task) === 'look' && task.look === true && !task.level;
 }
 
 /** With more tasks, the findings are folded. */
@@ -137,7 +154,7 @@ export function readTasks(answer: IAnswer): ITask[] {
     return [];
   }
   const files = fileNames(split.tasks);
-  const states = questionRun(answer).tasks ?? {};
+  const { tasks: states = {}, levels } = questionRun(answer);
   const news = newsOfTasks(answer);
   const corrected = correctedFor(answer, states);
   return split.tasks.map((name, i) => ({
@@ -145,6 +162,9 @@ export function readTasks(answer: IAnswer): ITask[] {
     disputes: news[name]?.disputes ?? [],
     ...(news[name]?.changed ? { changed: news[name].changed } : {}),
     ...(corrected.has(name) ? { corrected: corrected.get(name) } : {}),
+    ...(levels && (states[name]?.at ?? '') <= levels.at
+      ? { level: levels.tasks[name] }
+      : {}),
     name,
     notebook: split.where === 'cells' ? null : `${split.folder}/${files[i]}`
   }));
@@ -865,11 +885,7 @@ export function writeOptions(
   { choice, options }: ITasksChoice
 ): void {
   changeRun(notebook, id, run => {
-    const before = Object.values(run.tasks ?? {}).flatMap(
-      ({ asked_at = '', at = '' }) => [asked_at, at]
-    );
-    // The clock of another page can be ahead.
-    const at = [...before, new Date().toISOString()].sort().pop()!;
+    const at = timeOfComparison(run);
     return {
       ...run,
       differences: [
@@ -882,6 +898,34 @@ export function writeOptions(
       ]
     };
   });
+}
+
+/** Not before a finding, because the clock of another page can be ahead. */
+function timeOfComparison({ tasks = {} }: IQuestionRun): string {
+  const before = Object.values(tasks).flatMap(({ asked_at = '', at = '' }) => [
+    asked_at,
+    at
+  ]);
+  return [...before, new Date().toISOString()].sort().pop()!;
+}
+
+export function writeLevels(
+  notebook: ISharedNotebook,
+  id: string,
+  tasks: { [task: string]: Level },
+  why: string
+): void {
+  changeRun(notebook, id, run => ({
+    ...run,
+    levels: { tasks, why: oneLine(why), at: timeOfComparison(run) }
+  }));
+}
+
+/** Not set when a finding is newer than the comparison. */
+export function levelsWhy(answer: IAnswer): string | undefined {
+  return readTasks(answer).some(isUnrated)
+    ? undefined
+    : questionRun(answer).levels?.why;
 }
 
 /** Each task keeps its last finding for the agent that takes it. */
@@ -1237,6 +1281,28 @@ export function isSilent(
   return state === 'working' && now - last > SILENT_AFTER;
 }
 
+/** An agent that runs code to compare the findings can take some minutes. */
+const COMPARING_FOR = 10 * 60_000;
+
+/** Whether an agent started, or gave its finding, not long ago. */
+export function isRecent(
+  { state, at, started }: ITask,
+  now = Date.now()
+): boolean {
+  const last = state === 'working' ? started : at;
+  return last !== undefined && now - Date.parse(last) <= COMPARING_FOR;
+}
+
+/** Whether an agent will probably still set the levels of the findings. */
+export function willCompare(answer: IAnswer, isAsked: boolean): boolean {
+  const tasks = readTasks(answer);
+  return (
+    !workLimitsOf(answer).halted &&
+    !isHeld(answer) &&
+    (isAsked || tasks.some(task => task.state === 'working' || isRecent(task)))
+  );
+}
+
 /** A silent agent needs the person like one that is stuck. */
 export function withSilent(
   tasks: ITask[],
@@ -1275,8 +1341,13 @@ export function findingsText(answer: IAnswer): string {
   const done = tasks.filter(task => task.state === 'done');
   const stopped = tasks.filter(task => task.state === 'stopped');
   const stuck = tasks.filter(task => task.state === 'stuck');
-  const look = done.filter(needsLook);
-  const rest = done.filter(task => !needsLook(task));
+  const byLevel = (level?: Level): ITask[] =>
+    done.filter(task => levelOf(task) === level);
+  const critical = byLevel('critical');
+  const look = byLevel('look');
+  const notes = byLevel('note');
+  const rest = byLevel();
+  const why = levelsWhy(answer);
   const areCells = splitOf(answer)?.where === 'cells';
   const paragraphs = [writeFindingsMark(answer.id)];
   if (areCells) {
@@ -1285,9 +1356,11 @@ export function findingsText(answer: IAnswer): string {
   }
   const need = look.length === 1 ? 'needs' : 'need';
   const count = look.length > 0 ? `${look.length} ${need}` : 'none needs';
-  // The extension hides this paragraph, because the tiles show the counts.
+  const isCritical = critical.length > 0 ? `, ${critical.length} critical` : '';
+  // The extension hides this paragraph, because it shows the same above the tiles.
   paragraphs.push(
-    `**${done.length} of ${tasks.length} tasks are done, and ${count} a look.**` +
+    `**${done.length} of ${tasks.length} tasks are done${isCritical}, and ${count} a look.**` +
+      (why ? ` ${escapeText(why)}` : '') +
       (areCells ? ' The code of each task ran with its own variables.' : '')
   );
   for (const { choice, options } of choicesOf(optionsOf(answer))) {
@@ -1302,8 +1375,14 @@ export function findingsText(answer: IAnswer): string {
         .join('\n')
     );
   }
+  if (critical.length > 0) {
+    paragraphs.push('**Critical:**', critical.map(findingLine).join('\n'));
+  }
   if (look.length > 0) {
     paragraphs.push('**To look at:**', look.map(findingLine).join('\n'));
+  }
+  if (notes.length > 0) {
+    paragraphs.push('**Notes:**', notes.map(findingLine).join('\n'));
   }
   if (stopped.length > 0) {
     const names = stopped.map(({ name }) => escapeText(name)).join(', ');
@@ -1332,7 +1411,7 @@ export function findingsText(answer: IAnswer): string {
   }
   if (rest.length > 0) {
     const title =
-      look.length > 0
+      rest.length < done.length
         ? `The other findings (${rest.length})`
         : `The findings (${rest.length})`;
     // The findings of a few tasks are the answer to the question.
@@ -1402,16 +1481,24 @@ export function tablePath(answer: IAnswer): string {
 export function findingsTable(tasks: ITask[]): string {
   const rows = tasks
     .filter(task => task.state === 'done')
-    .map(({ name, look, finding, assumed_differently, decision }) => [
+    .map(({ name, look, level, finding, assumed_differently, decision }) => [
       name,
       // R does not read True and False as logical values.
       look ? 'TRUE' : 'FALSE',
+      level ?? '',
       finding ?? '',
       assumed_differently ?? '',
       decision ?? ''
     ]);
   return [
-    ['task', 'needs_look', 'finding', 'assumed_differently', 'decision'],
+    [
+      'task',
+      'needs_look',
+      'level',
+      'finding',
+      'assumed_differently',
+      'decision'
+    ],
     ...rows
   ]
     .map(row => row.map(csvField).join(',') + '\n')

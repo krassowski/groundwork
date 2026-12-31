@@ -21,6 +21,7 @@ TOOLS = [
     "whybook_groundwork.tools:finish_task",
     "whybook_groundwork.tools:tell_others",
     "whybook_groundwork.tools:show_differences",
+    "whybook_groundwork.tools:rate_findings",
     "whybook_groundwork.tools:dispute_answer",
     "whybook_groundwork.tools:try_code",
     "whybook_groundwork.tools:suggest_change",
@@ -425,7 +426,8 @@ async def split_question(
         if first
         else f"Start the subagents. {each}"
         f"When all are done, read_answers gives you the findings, and {split['findings']} has them for your code, "
-        "with the columns task, needs_look (true or false), finding, assumed_differently and decision. "
+        "with the columns task, needs_look (true or false), level, finding, assumed_differently and decision. "
+        "If findings need a look, compare them and set their levels with rate_findings. "
         f"Then answer the question itself with answer_in_notebook(builds_on=['{split['question_id']}'])."
     )
     return {**split, "message": message}
@@ -567,6 +569,7 @@ async def finish_task(
         message = (
             f"All {'other ' if stopped else ''}tasks are done. "
             "If the agents made different choices, show them to the person with show_differences. "
+            f"{_rate_words(progress.get('unrated', 0))}"
             f"Then answer the question itself with answer_in_notebook(builds_on=['{question_id}'])"
             f"{', and say which tasks are missing' if stopped else ''}."
         )
@@ -585,6 +588,13 @@ async def finish_task(
         )
         message = f"The person stopped {tasks}. {message}"
     return {**progress, "message": message}
+
+
+def _rate_words(count: int) -> str:
+    if not count:
+        return ""
+    findings = "1 finding needs a look" if count == 1 else f"{count} findings need a look"
+    return f"{findings}: compare all of them, and set their levels with rate_findings. "
 
 
 def _stuck_words(count: int) -> str:
@@ -668,6 +678,58 @@ async def show_differences(
         "notebook": await _server_path(notebook),
     }
     _, reply = await _in_one_tab("groundwork:show-differences", _without_none(request))
+    return reply
+
+
+async def rate_findings(
+    question_id: QuestionId,
+    critical: Annotated[
+        list[str],
+        Field(
+            description="Tasks whose finding, if it is right, changes a result or a conclusion of this notebook. "
+            "It can be none, and it can be all"
+        ),
+    ],
+    look: Annotated[
+        list[str],
+        Field(
+            description="Tasks whose finding changes a result only a little, "
+            "or where you cannot tell whether it changes one"
+        ),
+    ],
+    note: Annotated[
+        list[str], Field(description="Tasks whose finding is good to know, and changes no result")
+    ],
+    why: Annotated[
+        str,
+        Field(
+            min_length=1,
+            json_schema_extra=_limit(300),
+            description="One or two short sentences for the person, who sees them above the findings: "
+            "what the critical findings change, with the numbers, and why the others do not, "
+            "in at most 300 characters",
+        ),
+        _at_most(300),
+    ],
+    notebook: Annotated[
+        str | None, Field(description="Path of the notebook with the question, when it is not open")
+    ] = None,
+) -> dict[str, Any]:
+    """Set how much each finding that needs a look matters, after all tasks are done.
+
+    Judge a finding by what it does to the results of this notebook. When the code can show that,
+    compute the result without the task, or with its correction, in try_code. Each finding with
+    needs_look=true gets one level. Another call replaces all levels.
+    """
+    request = {
+        "question_id": question_id,
+        "critical": critical,
+        "look": look,
+        "note": note,
+        "why": why,
+        "notebook": await _server_path(notebook),
+    }
+    _, reply = await _in_one_tab("groundwork:rate-findings", _without_none(request))
     return reply
 
 
@@ -1007,6 +1069,7 @@ __all__ = [
     "dispute_answer",
     "finish_task",
     "next_task",
+    "rate_findings",
     "read_answers",
     "show_differences",
     "split_question",

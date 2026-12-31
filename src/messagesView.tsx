@@ -26,8 +26,8 @@ import type {
 import { MessagesPanel } from './messagesPanel';
 import { isMotionReduced } from './moves';
 import { AllAgentsButton, needsAgent } from './stopControls';
-import { choicesOf, needsLook } from './tasks';
-import { copiedWords, haltedWords, StateIcon } from './tasksView';
+import { choicesOf, levelOf } from './tasks';
+import { copiedWords, haltedWords, StateIcon, stateWords } from './tasksView';
 
 /** In pixels. In a narrower tab, the panel is below the graph. */
 const MIN_WIDTH = 860;
@@ -660,12 +660,14 @@ function Legend(props: {
           {words}
         </span>
       ))}
-      {tasks.some(needsLook) && (
-        <span>
-          <StateIcon state="look" />
-          {trans.__('needs a look')}
-        </span>
-      )}
+      {(['critical', 'look', 'note'] as const)
+        .filter(level => tasks.some(task => levelOf(task) === level))
+        .map(level => (
+          <span key={level} data-state={level}>
+            <StateIcon state={level} />
+            {stateWords(trans)[level]}
+          </span>
+        ))}
       {tasks.some(({ state }) => state === 'stuck') && (
         <span data-state="stuck">
           <StateIcon state="stuck" />

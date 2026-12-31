@@ -27,9 +27,12 @@ import {
   haltTasks,
   isHeld,
   isSilent,
+  isUnrated,
   lastOutputs,
   lastRunIn,
   leaveTasks,
+  levelOf,
+  levelsWhy,
   markStuck,
   messagesOf,
   noteDisputed,
@@ -62,7 +65,9 @@ import {
   usualTime,
   optionsOf,
   wantedTasks,
+  willCompare,
   writeBothRight,
+  writeLevels,
   writeMessage,
   writeWorkLimits,
   writeTask,
@@ -723,8 +728,125 @@ describe('tasks', () => {
   it('writes a table that the code of an answer can read', () => {
     done('Chile');
     expect(findingsTable(readTasks(answer()))).toBe(
-      'task,needs_look,finding,assumed_differently,decision\nChile,FALSE,"Yes, 3",,\n'
+      'task,needs_look,level,finding,assumed_differently,decision\nChile,FALSE,,"Yes, 3",,\n'
     );
+  });
+
+  describe('writeLevels', () => {
+    const level = (name: string): string | undefined =>
+      levelOf(readTasks(answer()).find(each => each.name === name)!);
+
+    beforeEach(() => {
+      done('Chile', true);
+      done('Peru', true);
+      done('Kenya', true);
+      done('Iran');
+      writeLevels(
+        notebook,
+        id,
+        { Chile: 'note', Peru: 'critical', Kenya: 'look' },
+        'Without Peru, the mean is 2.'
+      );
+    });
+
+    it('sets the level of each finding that needs a look', () => {
+      expect(['Chile', 'Peru', 'Kenya', 'Iran'].map(level)).toEqual([
+        'note',
+        'critical',
+        'look',
+        undefined
+      ]);
+    });
+
+    it('lists the critical findings first in the text', () => {
+      const text = findings();
+      const places = [
+        'Without Peru, the mean is 2.',
+        '**Critical:**\n\n- [Peru]',
+        '**To look at:**\n\n- [Kenya]',
+        '**Notes:**\n\n- [Chile]'
+      ].map(each => text.indexOf(each));
+      expect(places).toEqual(
+        [...places].filter(place => place >= 0).sort((a, b) => a - b)
+      );
+    });
+
+    it('counts the critical findings in the text', () => {
+      expect(findings()).toContain(
+        '4 of 5 tasks are done, 1 critical, and 1 needs a look.'
+      );
+    });
+
+    it('has the levels in the table', () => {
+      expect(findingsTable(readTasks(answer()))).toContain(
+        'Peru,TRUE,critical'
+      );
+    });
+
+    describe('after an agent gave another finding', () => {
+      beforeEach(() =>
+        writeTask(notebook, id, 'Chile', {
+          state: 'done',
+          finding: 'No, 4',
+          look: true,
+          at: new Date(Date.now() + 1000).toISOString()
+        })
+      );
+
+      it('has no level for that finding', () => {
+        expect(isUnrated(readTasks(answer())[0])).toBe(true);
+      });
+
+      it('does not show what the critical findings change', () => {
+        expect(levelsWhy(answer())).toBeUndefined();
+      });
+    });
+
+    it('has no level after the person agrees with the finding', () => {
+      decideTask(notebook, id, 'Peru');
+      expect(level('Peru')).toBeUndefined();
+    });
+
+    it('makes a disputed note a finding that needs a look', () => {
+      const place = { question: id, name: 'Chile' };
+      disputeFinding(notebook, place, { by: 'Codex', text: 'Wrong' });
+      expect(level('Chile')).toBe('look');
+    });
+  });
+
+  describe('willCompare', () => {
+    const doneAt = (at: number): void => {
+      writeWorkLimits(notebook, id, {});
+      REQUEST.tasks.forEach(name =>
+        writeTask(notebook, id, name, {
+          state: 'done',
+          finding: 'Yes',
+          look: true,
+          at: new Date(at).toISOString()
+        })
+      );
+    };
+
+    it('is true just after the last finding', () => {
+      doneAt(Date.now());
+      expect(willCompare(answer(), false)).toBe(true);
+    });
+
+    it('is false some minutes after the last finding', () => {
+      doneAt(Date.now() - 11 * 60_000);
+      expect(willCompare(answer(), false)).toBe(false);
+    });
+
+    it('is true as long as the agent of the chat works', () => {
+      doneAt(Date.now() - 11 * 60_000);
+      expect(willCompare(answer(), true)).toBe(true);
+    });
+
+    it('is false while the other tasks wait for the person', () => {
+      done('Chile', true);
+      done('Peru', true);
+      expect(willCompare(answer(), true)).toBe(false);
+    });
   });
 
   describe('writeOptions', () => {
@@ -1075,7 +1197,7 @@ describe('tasks', () => {
       done('Chile', true);
       decideTask(notebook, id, 'Chile');
       expect(findingsTable(readTasks(answer()))).toContain(
-        'Chile,TRUE,"Yes, 3",,agreed'
+        'Chile,TRUE,,"Yes, 3",,agreed'
       );
     });
 

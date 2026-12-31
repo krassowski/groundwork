@@ -14,7 +14,7 @@ import type { IAgentsPanelOptions } from '../agentsPanel';
 import { AgentsList, AgentsPanel } from '../agentsPanel';
 import type { SentState } from '../chat';
 import type { IActivity } from '../format';
-import { haltTasks, writeTask, writeSplit } from '../tasks';
+import { haltTasks, writeLevels, writeTask, writeSplit } from '../tasks';
 import { insertPrompt, markSent } from '../prompt';
 import { suggest } from '../suggest';
 
@@ -49,6 +49,27 @@ describe('agentRows', () => {
     notebook = new YNotebook();
     chat = null;
     last = { what: 'wrote', at: Date.now() };
+  });
+
+  it('has critical findings before those that need a look', () => {
+    const tasks = ['Chile', 'Peru', 'Iran'];
+    const request = {
+      question: 'Which?',
+      instructions: '',
+      tasks,
+      folder: 'b'
+    };
+    const { id } = writeSplit(notebook, request, 'b');
+    tasks.forEach(name =>
+      writeTask(notebook, id, name, { state: 'done', finding: 'x', look: true })
+    );
+    const levels = { Chile: 'note', Peru: 'look', Iran: 'critical' } as const;
+    writeLevels(notebook, id, levels, 'a');
+    expect(rows().map(row => [row.title, row.state])).toEqual([
+      ['Iran', 'critical'],
+      ['Peru', 'look'],
+      ['Chile', 'done']
+    ]);
   });
 
   it('has the tasks that need the person before those that are done', () => {
@@ -308,7 +329,7 @@ describe('AgentsList', () => {
       const rows = [
         task('Iran', 'working'),
         task('Peru', 'look'),
-        task('Chile', 'done')
+        task('Chile', 'critical')
       ];
       expect(links(rows)[0].textContent).toContain('2 of 3 done');
     });

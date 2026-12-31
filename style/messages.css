@@ -336,10 +336,17 @@
   font-weight: 600;
 }
 
+.groundwork-row[data-state='critical'] .groundwork-row-name,
+.groundwork-legend [data-state='critical'] .groundwork-state-icon,
 .groundwork-row[data-state='stuck'] .groundwork-row-name,
 .groundwork-legend [data-state='stuck'] .groundwork-state-icon {
   color: var(--groundwork-stuck);
   font-weight: 600;
+}
+
+.groundwork-row[data-state='note'] .groundwork-row-name,
+.groundwork-legend [data-state='note'] .groundwork-state-icon {
+  color: var(--jp-brand-color0);
 }
 
 .groundwork-row[data-state='stopped'] .groundwork-row-name {

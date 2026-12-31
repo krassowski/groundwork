@@ -642,6 +642,24 @@ async def test_the_ways_of_the_tasks_have_the_name_of_their_choice(browser, tabs
     assert browser.commands[0][2]["choice"] == "which average"
 
 
+async def test_the_levels_of_the_findings_go_to_the_page(browser, tabs):
+    tabs.report("mine", ["a.ipynb"], "a.ipynb", True)
+    await tools.rate_findings("q1", ["Peru"], [], ["Chile"], "Without Peru, the mean is 2.")
+    _, command, args = browser.commands[0]
+    assert command == "groundwork:rate-findings"
+    assert args["critical"] == ["Peru"] and args["look"] == [] and args["note"] == ["Chile"]
+
+
+@pytest.mark.parametrize(
+    "unrated, asks", [(0, False), (1, True), (3, True)], ids=["no finding", "one finding", "three findings"]
+)
+async def test_an_agent_is_asked_for_the_levels_when_findings_need_a_look(browser, tabs, unrated, asks):
+    tabs.report("mine", ["a.ipynb"], "a.ipynb", True)
+    browser.waits = [{"messages": [], "done": 3, "working": 0, "waiting": 0, "unrated": unrated}]
+    reply = await tools.finish_task("q1", "Chile", "Yes", False)
+    assert ("rate_findings" in reply["message"]) == asks
+
+
 @pytest.mark.parametrize("name", ["alien", "", 3, ["time"]])
 def test_an_unknown_icon_does_not_refuse_the_answer(name):
     assert tools.Assumption(text="a", icon=name).icon is None

@@ -612,6 +612,43 @@ test.describe('A split question', () => {
     ).toBeVisible();
   });
 
+  test('shows the levels after an agent compared the findings', async ({
+    page
+  }) => {
+    for (const task of ['1', '2']) {
+      const { notebook } = await run(page, 'groundwork:next-task', {
+        question_id,
+        task
+      });
+      const request = { notebook, question: 'Is it even?', cells: ['number'] };
+      const { answer_id } = await run(page, 'groundwork:write', request);
+      const wait = { answer_id, notebook, milliseconds: 20_000 };
+      await run(page, 'groundwork:wait', wait);
+      const finding = `${task} is a number`;
+      const result = { question_id, task, finding, needs_look: true };
+      await run(page, 'groundwork:finish-task', result);
+    }
+    await callTool(page, 'rate_findings', {
+      question_id,
+      critical: ['2'],
+      look: [],
+      note: ['1'],
+      why: 'Without 2, the sum is 1.'
+    });
+    await expect(page.getByRole('button', { name: '1: note' })).toBeVisible();
+    await expect(page.locator('.groundwork-levels-why')).toHaveText(
+      'Without 2, the sum is 1.'
+    );
+    await expect(
+      page.getByRole('paragraph').filter({ hasText: 'Without 2' })
+    ).toBeHidden();
+    await page.getByRole('button', { name: 'Critical 1' }).click();
+    await expect(page.locator('.groundwork-tile')).toHaveCount(1);
+    await expect(
+      page.getByRole('button', { name: '2: critical' })
+    ).toBeVisible();
+  });
+
   test('marks the finding that an agent disputes after a double-check', async ({
     page
   }) => {
