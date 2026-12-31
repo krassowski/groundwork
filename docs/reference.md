@@ -43,18 +43,18 @@ Tasks that are cells of the notebook are between their question and the cell wit
 
 ## The evidence
 
-When the data can show that an assumption is wrong, the first code cell of the answer checks it. In a task, this cell comes after the setup. It is an ordinary code cell: you can change, move or delete it, and "Run All Cells" runs it. It prints one line for each assumption that it checks:
+When the data can show that an assumption is wrong, a code cell above the other code of the answer checks it. The cell shows a line such as:
 
 ```
 All waits are in minutes: False (101 of 400 waits are below 1)
 ```
 
-- The line starts with the words of the assumption and a colon. Capitals and punctuation do not matter. In Python and R, Groundwork writes the code that prints the words, and the agent writes the code after it.
-- `True` or `False` says whether the data agree. With `False`, you see an orange dot and "Keep it anyway" beside the assumption. The line has neither when the data cannot decide.
-- The rest of the line is beside the assumption, when it has a number and at most 120 characters. A longer text, a table or a chart is only below the cell.
+- The line starts with the words of the assumption and a colon. Capitals and punctuation do not matter.
+- With `False`, you see an orange dot and "Keep it anyway" beside the assumption. The line has neither `True` nor `False` when the data cannot decide.
+- The rest of the line is beside the assumption, when it has a number and at most 120 characters.
 - When you choose another option, the line that starts with the words of that option counts.
-- Any other cell of the answer can print such a line too.
-- An error in this cell stops the answer, because the cells below it do not run.
+- Any other cell of the answer can show such a line too.
+- An error in the check stops the answer, because the cells below it do not run.
 
 ## Metadata
 

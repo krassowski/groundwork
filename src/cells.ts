@@ -72,8 +72,8 @@ export interface INewAnswer {
   question: string;
   /** The first code of each task of a question. */
   setup?: string;
-  /** The code that checks the assumptions. */
-  evidence?: string;
+  /** The code that checks the assumptions, one cell for each check. */
+  evidence?: string[];
   cells: RequestedCell[];
   record: IQuestionRecord;
   fold: boolean;
@@ -510,11 +510,11 @@ export function writeAnswer(
       : // A comment can make the text a question.
         textCell(text.replace(/<!--/g, '<! --'));
   };
-  const { setup, evidence } = answer;
+  const { setup, evidence = [] } = answer;
   const cells: SharedCell.Cell[] = [
     { id: cell, cell_type: 'markdown' },
     ...(setup ? [codeCell(setup)] : []),
-    ...(evidence ? [codeCell(evidence, { evidence: true })] : []),
+    ...evidence.map(check => codeCell(check, { evidence: true })),
     ...answer.cells.map(each => writtenCell(each))
   ];
   let kept = 0;

@@ -11,8 +11,7 @@ import {
   readQuestionRun,
   shownCode,
   shownText,
-  withoutMarks,
-  withWords
+  withoutMarks
 } from '../format';
 
 const minutes: IAssumption = {
@@ -246,48 +245,13 @@ describe('applyEdits', () => {
 });
 
 describe('evidenceOf', () => {
-  it('joins the checks of all assumptions into one cell', () => {
+  it('has the check of each assumption', () => {
     const assumes = [{ evidence: 'a = 1\n' }, {}, { evidence: 'b = 2' }];
-    expect(evidenceOf(assumes)).toBe('a = 1\n\nb = 2');
+    expect(evidenceOf(assumes)).toEqual(['a = 1', 'b = 2']);
   });
 
-  it('is undefined when no assumption has a check', () => {
-    expect(evidenceOf([{ evidence: ' ' }, {}])).toBeUndefined();
-  });
-});
-
-describe('withWords', () => {
-  it('prints the words first, on the line of the numbers', () => {
-    expect(withWords('waits are in minutes', 'print(ok)', 'python')).toBe(
-      "print('waits are in minutes:', end=' ')\nprint(ok)"
-    );
-  });
-
-  it('prints the names of code in backticks, and no other marks', () => {
-    expect(withWords('*Fgf21* in `rna` is low', 'print(ok)', 'python')).toBe(
-      "print('Fgf21 in `rna` is low:', end=' ')\nprint(ok)"
-    );
-  });
-
-  it('prints the words with the function of R', () => {
-    expect(withWords('waits are in minutes', 'cat(ok)', 'R')).toBe(
-      "cat('waits are in minutes: ')\ncat(ok)"
-    );
-  });
-
-  it('keeps the quotes of the words apart from those of the code', () => {
-    expect(withWords("a child's wait", 'check', 'python')).toBe(
-      "print('a child\\'s wait:', end=' ')\ncheck"
-    );
-  });
-
-  it('leaves out the words when the check has them', () => {
-    const check = "print('Waits are in minutes:', ok)";
-    expect(withWords('waits are in minutes', check, 'python')).toBe(check);
-  });
-
-  it('does not write code in a language that it does not know', () => {
-    expect(withWords('waits are in minutes', 'check', 'julia')).toBe('check');
+  it('leaves out an empty check', () => {
+    expect(evidenceOf([{ evidence: ' ' }])).toEqual([]);
   });
 });
 

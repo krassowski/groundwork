@@ -3,13 +3,13 @@ import { expect } from '@jupyterlab/galata';
 
 import { answer, newNotebook, run, runFirstCell, test } from './notebook';
 
-/** The extension has its own code for R, and none for Bash. */
+/** R shows the last value of a cell, and Bash has none. */
 const LANGUAGES = [
   {
     language: 'R',
     load: 'waits <- c(120, 30, 0.5, 0.2)',
     evidence: `low <- sum(waits < 1)
-cat(low == 0, sprintf('(%d of %d waits are below 1)', low, length(waits)))`,
+sprintf('waits are in minutes: %s (%d of %d waits are below 1)', low == 0, low, length(waits))`,
     cell: 'sum(waits) / length(waits)',
     edit: {
       find: 'sum(waits)',

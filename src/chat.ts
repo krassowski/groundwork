@@ -793,7 +793,7 @@ function pendingPermission(room: IRoom, agent: string): IPermission | null {
       const isAnswer = Array.isArray(input.cells);
       const assumes = isAnswer ? (input.assumes ?? []) : [];
       const requested = isAnswer ? input.cells! : [];
-      const cells = [evidenceOf(assumes) ?? [], codeIn(requested)].flat();
+      const cells = [...evidenceOf(assumes), ...codeIn(requested)];
       return {
         title: call.title ?? '',
         cells: isAnswer ? cells.map(String) : null,

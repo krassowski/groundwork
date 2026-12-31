@@ -17,7 +17,7 @@ export interface IRequestedAssumption {
   text: string;
   /** An `IconName`. Another name gives no icon. */
   icon?: string;
-  /** Code that prints a line with the text and what the data show. */
+  /** Code whose last value is a line with the text and what the data show. */
   evidence?: string;
   other_options?: IOption[];
 }

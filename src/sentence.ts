@@ -2,7 +2,11 @@ const SENTENCES_CLASS = 'groundwork-sentences';
 const BEFORE_CLASS = 'groundwork-before';
 const PRINTED =
   '[data-mime-type="application/vnd.jupyter.stdout"].jp-RenderedText > pre';
+const VALUE = '[data-mime-type="text/plain"].jp-RenderedText > pre';
 const MARKDOWN = '.jp-RenderedMarkdown > p';
+
+/** One text that Python, R or Julia shows as a value, such as `'Half wait.'`. */
+const QUOTED = /^(?:\[1\] )?(['"]).*\1$/;
 
 /** JupyterLab renders longer text in steps, and starts again when it changes. */
 const MAX_LENGTH = 20000;
@@ -18,14 +22,20 @@ const watched = new WeakSet<Element>();
 /** The length of the text whose sentences have the class. */
 const marked = new WeakMap<Element, number>();
 
-/** Gives each printed sentence in an element the font of text, before the page shows it. */
+/** Gives each sentence of the outputs in an element the font of text, before the page shows it. */
 export function watchSentences(host: Element): void {
   if (watched.has(host)) {
     return;
   }
   watched.add(host);
-  const mark = (): void =>
+  const mark = (): void => {
     host.querySelectorAll(PRINTED).forEach(showSentences);
+    for (const value of host.querySelectorAll(VALUE)) {
+      if (QUOTED.test(value.textContent!.trim())) {
+        showSentences(value);
+      }
+    }
+  };
   new MutationObserver(mark).observe(host, { childList: true, subtree: true });
   mark();
 }

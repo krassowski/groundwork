@@ -302,17 +302,19 @@ describe('cells', () => {
       expect(folded('b2', false)).toEqual([undefined, undefined]);
     });
 
-    it('writes the evidence above the cells of the answer', () => {
-      const { code } = writeAnswer(notebook, answer({ evidence: 'x' })).answer;
+    it('writes a cell for each check above the cells of the answer', () => {
+      const evidence = ['x', 'y'];
+      const { code } = writeAnswer(notebook, answer({ evidence })).answer;
       expect(code.map(cell => [cell.getSource(), isEvidence(cell)])).toEqual([
         ['x', true],
+        ['y', true],
         ['wait = visits.wait', false],
         ['wait.median()', false]
       ]);
     });
 
     it('writes the setup of a task above its evidence', () => {
-      const parts = { setup: 'load()', evidence: 'x', cells: ['1'] };
+      const parts = { setup: 'load()', evidence: ['x'], cells: ['1'] };
       writeAnswer(notebook, answer(parts));
       expect(sources(notebook).slice(2, 5)).toEqual(['load()', 'x', '1']);
     });
@@ -645,7 +647,7 @@ describe('cells', () => {
 
     it('does not change the evidence, which can have the same code', () => {
       const evidence = 'low = visits.wait < 1';
-      writeAnswer(notebook, answer({ evidence }));
+      writeAnswer(notebook, answer({ evidence: [evidence] }));
       takeOption(notebook, 'a1', 0, 1);
       expect(sources(notebook).slice(2, 4)).toEqual([
         evidence,

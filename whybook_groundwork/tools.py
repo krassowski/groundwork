@@ -144,14 +144,16 @@ class Assumption(BaseModel):
     evidence: str | None = Field(
         None,
         description="Short code that shows whether the data agree, when they can. "
-        "It runs above your cells, so it imports and reads what it needs. "
-        "First it prints a comparison that is true when the data agree, and the numbers with their total. "
-        "For the text All waits are in minutes: import pandas as pd; waits = pd.read_csv('visits.csv').wait; "
-        "low = (waits < 1).sum(); print(low == 0, f'({low} of {len(waits)} waits are below 1)'). "
+        "It has a cell of its own above your cells, so it imports and reads what it needs. "
+        "Its last line is a text, which the notebook shows without print(): the whole text of the assumption, a colon, "
+        "a comparison that is true when the data agree, and the numbers with their total. "
+        "For the text All waits are in minutes:\n"
+        "import pandas as pd\n"
+        "waits = pd.read_csv('visits.csv').wait\n"
+        "low = (waits < 1).sum()\n"
+        "f'All waits are in minutes: {low == 0} ({low} of {len(waits)} waits are below 1)'\n"
         "Leave out the comparison when the data cannot decide. "
-        "The person sees both after the text of the assumption, so do not print that. "
-        "A line for another option, a chart or a table can follow. "
-        "Show each table with display(table), and do not print it. "
+        "Above the last line, display() can show a line for another option, a chart or a table. "
         "Give its variables names that the notebook does not use yet",
     )
     other_options: list[OtherOption] = Field([], description="The other options for this choice")

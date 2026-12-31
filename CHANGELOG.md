@@ -5,6 +5,7 @@
 ### Changed
 
 - Answers from an agent now have an "AI" label. Hover over it to see the name of the agent.
+- Each assumption that the data can check now has its own cell of code.
 
 ### Fixed
 

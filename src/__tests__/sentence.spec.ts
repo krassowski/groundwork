@@ -70,6 +70,15 @@ describe('watchSentences', () => {
     expect(sentences(host)).toEqual(['Rates are from bank.org.']);
   });
 
+  it.each(["'Half wait.'", '"Half wait."', '[1] "Half wait."'])(
+    'marks a sentence that the kernel shows as a value: %s',
+    text => {
+      const host = output('text/plain', `<pre>${text}\n</pre>`);
+      watchSentences(host);
+      expect(sentences(host)).toEqual([text]);
+    }
+  );
+
   it('marks text that JupyterLab adds to the same element', async () => {
     const host = printed('Half wait.\n');
     watchSentences(host);
@@ -88,7 +97,8 @@ describe('watchSentences', () => {
 
   it.each([
     ['a warning', output('application/vnd.jupyter.stderr', '<pre>Old.</pre>')],
-    ['a value', output('text/plain', '<pre>Half wait.</pre>')],
+    ['a value without quotes', output('text/plain', '<pre>Half wait.</pre>')],
+    ['a list', output('text/plain', "<pre>['Half wait.']</pre>")],
     ['long text', printed('Half wait.\n'.repeat(2000))]
   ])('leaves %s as it is', (_, host) => {
     watchSentences(host);

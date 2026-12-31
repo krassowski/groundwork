@@ -25,7 +25,6 @@ import {
   isAnswerCode,
   isEdited,
   isEvidence,
-  languageIn,
   newId,
   noteSent,
   outdated,
@@ -68,8 +67,7 @@ import {
   parseTaskId,
   parseAnswerKey,
   plainName,
-  usedOption,
-  withWords
+  usedOption
 } from './format';
 import { keepOldOutputs } from './oldOutputs';
 import type { StopReason } from './kernel';
@@ -251,7 +249,7 @@ class NotAskedError extends Error {}
 class NotebookState {
   /** What the agent has to know after the code has run. */
   notes = new Map<string, string>();
-  /** The assumptions that the evidence has to print a line about. */
+  /** The assumptions that the evidence has to show a line about. */
   checked = new Map<string, string[]>();
   /** The sentence before the answer ran again. */
   previousSentences = new Map<string, string>();
@@ -342,7 +340,7 @@ export class Answers {
     const undecided = request.is_task ? null : this._undecided(assumes);
     const { kept, keptText } = writeAnswer(notebook, {
       question: prompt?.question ?? request.question,
-      evidence: evidenceIn(notebook, request, assumes),
+      evidence: evidenceOf(request.assumes),
       cells: request.cells,
       record: {
         id,
@@ -424,7 +422,7 @@ export class Answers {
     writeAnswer(notebook, {
       question: place.name,
       setup,
-      evidence: evidenceIn(notebook, request, assumes),
+      evidence: evidenceOf(request.assumes),
       cells: request.cells,
       record: { id, ...(agent ? { agent } : {}), assumes, task: place },
       fold: this._foldCode(),
@@ -1376,20 +1374,6 @@ function checkedIn(
     .map(({ options }) => options[0].text);
 }
 
-function evidenceIn(
-  notebook: ISharedNotebook,
-  { assumes: requested = [] }: IAnswerRequest,
-  assumes: IAssumption[]
-): string | undefined {
-  const language = languageIn(notebook);
-  const checks = requested.map(({ evidence }, i) =>
-    evidence?.trim()
-      ? { evidence: withWords(assumes[i].options[0].text, evidence, language) }
-      : {}
-  );
-  return evidenceOf(checks);
-}
-
 /** The person sees nothing beside an assumption when no numbers follow its words. */
 function withoutLine(answer: IAnswer, checked: string[]): string[] {
   const hasRun = answer.code.some(cell => isEvidence(cell) && codeRun(cell));
@@ -1402,7 +1386,7 @@ function withoutLine(answer: IAnswer, checked: string[]): string[] {
 
 function missingLines(texts: string[]): string {
   const starts = texts.map(text => `"${text}:"`).join(' or ');
-  return `The evidence printed no numbers right after ${starts}, so the person sees none beside the assumption. Print True or False and the numbers first, on one line, and replace the answer.`;
+  return `The evidence showed no numbers right after ${starts}, so the person sees none beside the assumption. End its code with a text on one line that has these words, True or False and the numbers, and replace the answer.`;
 }
 
 /** The setup code of a task is the first cell of its answer. */

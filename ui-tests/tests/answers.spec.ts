@@ -31,7 +31,7 @@ const TYPED = `### How long do children wait?
   -->`;
 
 const EVIDENCE = `low = sum(wait < 1 for wait in waits)
-print(low == 0, f'({low} of {len(waits)} waits are below 1)')`;
+f'waits are in minutes: {low == 0} ({low} of {len(waits)} waits are below 1)'`;
 
 const REQUEST = {
   question: 'How long do children wait?',
@@ -146,11 +146,11 @@ test.describe('An answer in a notebook', () => {
     expect(middle).toBeLessThan(words.y + words.height);
   });
 
-  test('shows a printed sentence in the font of text', async ({ page }) => {
+  test('shows the numbers of a check in the font of text', async ({ page }) => {
     await answer(page, REQUEST);
     const sentence = page.locator('.groundwork-sentences').first();
     await expect(sentence).toHaveText(
-      'waits are in minutes: False (2 of 4 waits are below 1)'
+      "'waits are in minutes: False (2 of 4 waits are below 1)'"
     );
     const fontOf = (text: Locator): Promise<string> =>
       text.evaluate(element => getComputedStyle(element).fontFamily);

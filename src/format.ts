@@ -562,35 +562,11 @@ export function usedOption(assumption: IAssumption): number {
   return assumption.used ?? 0;
 }
 
-/** The code of the cell that checks what an agent assumes, if it has any. */
-export function evidenceOf(
-  assumes: { evidence?: unknown }[] = []
-): string | undefined {
-  const code = assumes.flatMap(({ evidence }) =>
+/** The code of the cells that check what an agent assumes, one cell for each check. */
+export function evidenceOf(assumes: { evidence?: unknown }[] = []): string[] {
+  return assumes.flatMap(({ evidence }) =>
     typeof evidence === 'string' ? evidence.trim() || [] : []
   );
-  return code.length > 0 ? code.join('\n\n') : undefined;
-}
-
-/** The check prints the words of its assumption, and what the data show after them. */
-export function withWords(
-  text: string,
-  check: string,
-  language: string
-): string {
-  // Printed text has no italics, but backticks still tell code from words.
-  const plain = piecesOfText(text)
-    .map(({ mark, words }) => (mark === '`' ? `\`${words}\`` : words))
-    .join('');
-  const hasWords = [text, plain].some(words =>
-    check.toLowerCase().includes(`${words}:`.toLowerCase())
-  );
-  const words = plain.replace(/[\\']/g, '\\$&');
-  const print = {
-    python: `print('${words}:', end=' ')`,
-    r: `cat('${words}: ')`
-  }[language.toLowerCase()];
-  return print && !hasWords ? `${print}\n${check}` : check;
 }
 
 /** A cell of an answer. A text alone is code. */

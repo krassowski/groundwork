@@ -133,7 +133,6 @@ describe('Answers.write', () => {
 
   describe('with evidence', () => {
     const text = 'no wait is negative';
-    const CHECK = `print('${text}:', end=' ')\ncheck`;
     const edits = [{ find: 'x', replace: 'abs(x)' }];
     const other_options = [{ text: 'the sign is a typing error', edits }];
     const request = {
@@ -143,7 +142,7 @@ describe('Answers.write', () => {
     };
 
     async function written(check: IOutput, whenAssuming?: WhenAssuming) {
-      const page = setup({ outputs: { [CHECK]: [check] }, whenAssuming });
+      const page = setup({ outputs: { check: [check] }, whenAssuming });
       const { answers, panel } = page;
       const id = await answers.write(panel.panel, request);
       const result = (await answers.wait(panel.path, id, 1000))!;
@@ -152,7 +151,7 @@ describe('Answers.write', () => {
 
     it('runs it before the cells of the answer', async () => {
       const { executor } = await written(printed(`${text}: True`));
-      expect(executor.ran).toEqual([CHECK, 'x']);
+      expect(executor.ran).toEqual(['check', 'x']);
     });
 
     it('tells the agent what the person sees beside the assumption', async () => {
@@ -174,7 +173,7 @@ describe('Answers.write', () => {
 
     it('does not run the cells after evidence that failed', async () => {
       const { executor } = await written(failure('NameError'));
-      expect(executor.ran).toEqual([CHECK]);
+      expect(executor.ran).toEqual(['check']);
     });
 
     it('tells the agent why evidence cannot use a variable of its cells', async () => {
@@ -186,7 +185,7 @@ describe('Answers.write', () => {
       const { answers, panel } = await written(printed(`${text}: True`));
       const [{ cells }] = answers.read(panel.notebook, panel.path);
       expect(cells.map(({ evidence, code }) => [evidence, code])).toEqual([
-        [true, CHECK],
+        [true, 'check'],
         [undefined, 'x']
       ]);
     });
@@ -197,7 +196,7 @@ describe('Answers.write', () => {
       executor.ran = [];
       answers.takeOption(panel.panel, id, 0, 1);
       await answers.finished(panel.panel, id);
-      expect(executor.ran).toEqual([CHECK, 'abs(x)']);
+      expect(executor.ran).toEqual(['check', 'abs(x)']);
     });
 
     describe('that the person sees before the answer runs', () => {
@@ -205,7 +204,7 @@ describe('Answers.write', () => {
 
       it('is the only code that runs', async () => {
         const { executor } = await ask(printed(`${text}: True`));
-        expect(executor.ran).toEqual([CHECK]);
+        expect(executor.ran).toEqual(['check']);
       });
 
       it('lets the agent end its turn', async () => {
@@ -223,7 +222,7 @@ describe('Answers.write', () => {
         const { answers, executor, id, panel } = page;
         answers.runChosen(panel.panel, id);
         await answers.finished(panel.panel, id);
-        expect(executor.ran).toEqual([CHECK, CHECK, 'x']);
+        expect(executor.ran).toEqual(['check', 'check', 'x']);
       });
     });
   });
@@ -1334,11 +1333,7 @@ describe('Answers.write for a task', () => {
     const request = { question: 'x', cells: ['x'], task, assumes };
     await answers.write(panel.panel, request);
     await answers.finished(panel.panel, task);
-    expect(tasks.ran.map(([, code]) => code)).toEqual([
-      SETUP,
-      "print('no gap:', end=' ')\ngaps(x)",
-      'x'
-    ]);
+    expect(tasks.ran.map(([, code]) => code)).toEqual([SETUP, 'gaps(x)', 'x']);
   });
 
   it('is not a separate answer for the agent of the question', async () => {
@@ -1504,8 +1499,7 @@ describe('printedAnswer', () => {
     const check = [printed('Rows for each child:\none row is one child: True')];
     const answer = [printed('Children wait 42 minutes.')];
     const assumes = [{ text: 'one row is one child', evidence: 'check' }];
-    const code = "print('one row is one child:', end=' ')\ncheck";
-    expect(await sentence(['answer'], { [code]: check, answer }, assumes)).toBe(
+    expect(await sentence(['answer'], { check, answer }, assumes)).toBe(
       'Children wait 42 minutes.'
     );
   });
