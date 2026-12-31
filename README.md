@@ -5,7 +5,7 @@
 [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/krassowski/groundwork/main?urlpath=lab/tree/examples/congestion-charge/crashes.ipynb)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/krassowski/groundwork/blob/main/LICENSE)
 
-Ask AI agents about your data in JupyterLab or Jupyter Notebook, see what each answer assumes, and change it.
+Start your analysis in Jupyter with one AI agent or hundreds, then change what they assumed and see if the result holds.
 
 You type a question in a notebook. An agent that you already use, such as Claude Code, Codex or OpenCode, writes the answer as cells, with its assumptions above the result. Pick another option for an assumption, and the code runs again without the agent. For a large question, the agent can start many subagents, and you check their findings in one place.
 

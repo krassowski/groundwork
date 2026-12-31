@@ -1,8 +1,8 @@
 {
     "name": "whybook-groundwork",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "private": true,
-    "description": "Ask AI agents about your data in a JupyterLab notebook, and change what their answers assume",
+    "description": "Start your analysis in Jupyter with one AI agent or hundreds, then change what they assumed and see if the result holds.",
     "keywords": [
         "jupyter",
         "jupyterlab",
