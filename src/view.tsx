@@ -1,9 +1,10 @@
 import type { ISharedNotebook, YNotebook } from '@jupyter/ydoc';
-import type { Cell, MarkdownCell } from '@jupyterlab/cells';
+import type { Cell, ICellModel, MarkdownCell } from '@jupyterlab/cells';
 import { CodeCell } from '@jupyterlab/cells';
 import type { NotebookPanel } from '@jupyterlab/notebook';
 import type { IDisposable } from '@lumino/disposable';
 import { Debouncer, Throttler } from '@lumino/polling';
+import { flushSync } from 'react-dom';
 
 import { printedAnswer } from './answers';
 import type { IAnswer } from './cells';
@@ -64,6 +65,7 @@ export class NotebookView implements IDisposable {
     );
     panel.content.modelContentChanged.connect(this._onChange, this);
     panel.content.model?.metadataChanged?.connect(this._onChange, this);
+    panel.content.model?.cells?.changed.connect(this._onCells, this);
     panel.sessionContext.statusChanged?.connect(this._onChange, this);
     panel.content.activeCellChanged?.connect(this._onActiveCell, this);
     panel.node.addEventListener('click', this._onClick, true);
@@ -89,6 +91,7 @@ export class NotebookView implements IDisposable {
     content.activeCellChanged?.disconnect(this._onActiveCell, this);
     this._panel.node.removeEventListener('click', this._onClick, true);
     content.model?.metadataChanged?.disconnect(this._onChange, this);
+    content.model?.cells?.changed.disconnect(this._onCells, this);
     this._panel.sessionContext.statusChanged?.disconnect(this._onChange, this);
     content.widgets.forEach(cell => {
       cell.model?.metadataChanged?.disconnect(this._onChange, this);
@@ -128,6 +131,23 @@ export class NotebookView implements IDisposable {
     void this._refresh.invoke().catch(() => {
       // The throttler rejects the calls that wait when it is disposed.
     });
+  }
+
+  /** A new question does not wait for the next update, or the page would show it as a Markdown cell first. */
+  private _onCells(
+    _: unknown,
+    { newValues, type }: { newValues: readonly ICellModel[]; type: string }
+  ): void {
+    const isNew =
+      type === 'add' &&
+      newValues.some(({ sharedModel }) => questionRecord(sharedModel)?.prompt);
+    if (!isNew) {
+      return;
+    }
+    const { model, widgets } = this._panel.content;
+    const prompts = readAnswers(model!.sharedModel).filter(isPrompt);
+    const cells = new Map(widgets.map(cell => [cell.model.id, cell]));
+    flushSync(() => this._updatePrompts(prompts, cells));
   }
 
   /** Show a closed task when the table of contents or a search goes to it. */

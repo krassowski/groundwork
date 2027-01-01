@@ -1204,6 +1204,32 @@ test('An output has no line with only its number in a narrow window', async ({
   ).toBeHidden();
 });
 
+test('A new question has its hint and its button from the first frame', async ({
+  page,
+  tmpPath
+}) => {
+  await newNotebook(page, tmpPath);
+  const shown = await page.evaluate(async () => {
+    const { content } = window.jupyterapp.shell.currentWidget as any;
+    content.model.sharedModel.insertCell(0, {
+      id: 'new-question',
+      cell_type: 'markdown',
+      source: '',
+      metadata: {
+        groundwork: { id: 'a1', prompt: {} },
+        'groundwork:cell_id': 'new-question'
+      }
+    });
+    await new Promise(requestAnimationFrame);
+    const { node } = content.widgets[0];
+    const area = node.querySelector('.jp-InputArea-editor');
+    const button = node.querySelector('.groundwork-prompt-send');
+    const hint = area && getComputedStyle(area, '::before').content;
+    return [hint, button?.textContent];
+  });
+  expect(shown).toEqual(['"Ask about your data"', 'SendShift+Enter']);
+});
+
 test('A sent question shows its heading in a narrow window', async ({
   page,
   tmpPath
