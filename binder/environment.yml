@@ -16,4 +16,4 @@ dependencies:
   - pip
   - pip:
       # The release from PyPI needs no Node.js, and the image builds faster.
-      - whybook-groundwork >=0.2.0
+      - whybook-groundwork >=0.3.0

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 ### Added
 
@@ -13,7 +13,7 @@
 
 ### Fixed
 
-- In a window of at most 760 pixels, the folded code of an answer had a wide empty margin.
+- In a window of at most 760 pixels, the folded code of an answer had a wide empty margin, and the number of an output had a line of its own.
 
 ## 0.2.0
 

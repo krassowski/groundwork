@@ -1,6 +1,6 @@
 {
     "name": "whybook-groundwork",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "private": true,
     "description": "Start your analysis in Jupyter with one AI agent or hundreds, then change what they assumed and see if the result holds.",
     "keywords": [
