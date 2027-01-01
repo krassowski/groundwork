@@ -803,6 +803,11 @@
   .groundwork-code .jp-Placeholder-content {
     margin-left: var(--jp-code-padding);
   }
+
+  /* JupyterLab puts the number of an output on a line of its own. */
+  .groundwork-code .jp-OutputPrompt {
+    display: none;
+  }
 }
 
 .groundwork-prompt-line {

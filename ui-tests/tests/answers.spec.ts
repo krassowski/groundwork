@@ -1122,6 +1122,20 @@ test('Folded code has no empty column in a narrow window', async ({
   expect(code.x - whole.x).toBeLessThan(40);
 });
 
+test('An output has no line with only its number in a narrow window', async ({
+  page,
+  tmpPath
+}) => {
+  await newNotebook(page, tmpPath);
+  await answer(page, { question: 'How many?', cells: ['len([1, 2])'] });
+  await page.setViewportSize({ width: 700, height: 600 });
+  const output = page.locator('.groundwork-code .jp-OutputArea-output');
+  await expect(output).toHaveText('2');
+  await expect(
+    page.locator('.groundwork-code .jp-OutputArea-prompt')
+  ).toBeHidden();
+});
+
 test('A sent question shows its heading in a narrow window', async ({
   page,
   tmpPath
