@@ -1,5 +1,7 @@
 {
   "title": "Whybook Groundwork",
+  "jupyter.lab.setting-icon": "groundwork:agents",
+  "jupyter.lab.setting-icon-label": "Whybook Groundwork",
   "description": "These settings control how AI agents answer the questions that you ask in notebooks, and how the answers are shown.",
   "jupyter.lab.toolbars": {
     "Notebook": [
