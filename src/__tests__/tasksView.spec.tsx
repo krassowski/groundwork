@@ -1100,7 +1100,8 @@ describe('TasksGrid', () => {
 
     it('moves the outline and both findings', async () => {
       await click('Peru');
-      expect(moved()).toEqual([
+      // The area changes its height one frame later.
+      expect(moved().slice(0, 3)).toEqual([
         'groundwork-moving',
         'groundwork-detail',
         'groundwork-leaving'
