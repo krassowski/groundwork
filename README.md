@@ -53,14 +53,14 @@ For [an agent in a terminal](#connect-an-agent-in-a-terminal), `pip install whyb
 
 Your agent can split a question into tasks, such as one for each country, and start a subagent for each. Every task has a tile:
 
-![83 tiles, one for each country, fill in while subagents work. 15 of them turn orange, and a click on Uzbekistan shows its finding and its chart.](https://raw.githubusercontent.com/krassowski/groundwork/main/docs/images/many-agents.gif)
+![83 tiles, one for each country, fill in while subagents work. 15 of them turn orange. An agent then marks three of these as critical, and a click on Uzbekistan shows its finding and its chart.](https://raw.githubusercontent.com/krassowski/groundwork/main/docs/images/many-agents.gif)
 
-*83 subagents (Haiku 5.5) compared the GDP data of the same study with the World Bank's, one country each. An orange tile is a reason to look, and the data can still be right.*
+*83 subagents (Haiku 5.5) compared the GDP data of the same study with the World Bank's, one country each. Another agent (Sonnet 5.6) then tested how much each of the 15 findings changes the result, and marked three as critical. The data of a marked country can still be right. The recording is sped up.*
 
 - Each subagent uses your plan or credit. All tasks start by default, but you can check a few findings first. Two settings in Settings → Settings Editor → Whybook Groundwork control this:
   - "Number of tasks to do first" is not limited by default (value 0). With 5, a question with more than 10 tasks starts with 5 of them.
   - "Seconds before the other tasks start" is how long you have to pause the others after these findings. The default is 30. With 0, they wait until you start them.<br><img src="https://raw.githubusercontent.com/krassowski/groundwork/main/docs/images/first-tasks.png" width="560" alt="5 of 83 tasks are done. The line below says that the other 78 tasks start in 24 s, with the buttons Start now and Pause.">
-- The findings that need a look come first. Click a tile to see a finding with its code and chart, then agree with it, correct it, or have it done again.
+- When all tasks are done, an agent marks the findings that change a result as critical, and those that change none as notes. Click a tile to see a finding with its code and chart, then agree with it, correct it, or have it done again.
 - The menu above the tiles can ask one agent to check every finding against the output of its code.
 - "Stop all agents" keeps the findings that are done. You can start the other tasks later.
 - When a subagent is stuck, the reason is above the tiles, and you can let another one take its task.
@@ -78,7 +78,7 @@ A task can also be a whole analysis:
 
 ![Buttons name the four choices that 23 subagents made. The person asks for one choice in all countries, and the estimate that builds on them runs again.](https://raw.githubusercontent.com/krassowski/groundwork/main/docs/images/agents-disagree.gif)
 
-*23 subagents (Haiku 5.5) repaired the GDP data of the same study, one country each, and chose four different rules for the same kind of fault.*
+*23 subagents (Haiku 5.5) repaired the GDP data of the same study, one country each, and chose four different rules for the same kind of fault. The recording is sped up and cut.*
 
 - When subagents chose differently, you see each choice, and one click asks for the same one in all tasks.
 - An agent can dispute the answer of another agent, and you resolve the dispute.
@@ -149,17 +149,17 @@ An answer is a Markdown cell with the question and the assumptions, and the cell
   -->
 ```
 
-The first code cell checks the assumptions that the data can decide:
+A code cell checks each assumption that the data can decide:
 
 ```python
 low = (visits["wait"] < 1).sum()
-print("All waits are in minutes:", low == 0, f"({low} of {len(visits)} waits are below 1)")
+f"All waits are in minutes: {low == 0} ({low} of {len(visits)} waits are below 1)"
 ```
 
-It prints one line for each of them:
+It shows:
 
 ```
-All waits are in minutes: False (101 of 400 waits are below 1)
+'All waits are in minutes: False (101 of 400 waits are below 1)'
 ```
 
 You can edit this text, or type an answer like this by hand. The [reference](https://github.com/krassowski/groundwork/blob/main/docs/reference.md) lists all comments and metadata.
@@ -171,7 +171,7 @@ You can edit this text, or type an answer like this by hand. The [reference](htt
 ## Limits
 
 - **In an ordinary kernel, an agent can change your data.** Its code runs in your kernel, like your own cells. We recommend [a sandboxed kernel](https://github.com/krassowski/groundwork/blob/main/docs/reference.md#a-sandboxed-kernel), made with [kernel-sandbox](https://github.com/jupyter-ai-contrib/kernel-sandbox), which can change files only in the folder of the notebook. Keep your data in another folder, and let the kernel read it but not change it. The sandbox does not cover the agent's own file and shell tools, so limit those in the settings of the agent.
-- **Not every agent asks before it runs code.** Claude Code asks for permission first, and "Show the code" shows all of it. OpenCode [does not ask](https://opencode.ai/docs/permissions) unless you change its settings.
+- **Not every agent asks before it runs code.** Claude Code usually starts in auto mode, where another model checks its actions instead of you. To let it ask you, [set its default mode](https://code.claude.com/docs/en/permission-modes) to `"default"`. When an agent asks, "Show the code" shows all of it. OpenCode [does not ask](https://opencode.ai/docs/permissions) unless you change its settings.
 - **Your data can leave your computer.** With Claude Code or Codex, your question, the code and its output go to the company that runs the model. OpenCode can use [a model on your computer](https://jupyter-ai.readthedocs.io/en/latest/users/index.html) instead.
 - **An answer can miss an assumption.** The agent chooses them, and lists at most three.
 - **Do not use it on a computer that you share with people you do not trust.** The tools listen on `localhost` without a password, so any account on that computer can run code in your kernels.
