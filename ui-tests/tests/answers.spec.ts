@@ -692,6 +692,12 @@ test.describe('A split question', () => {
     test('keeps the clicked finding of a list in its place', async ({
       page
     }) => {
+      // Jupyter Notebook does not scroll past the last cell.
+      await page.evaluate(() => {
+        const { content } = window.jupyterapp.shell.currentWidget as any;
+        const source = '\n'.repeat(60);
+        content.model.sharedModel.addCell({ cell_type: 'raw', source });
+      });
       const area = page.locator('.groundwork-detail-area');
       await page.getByRole('button', { name: 'need a look' }).click();
       await page.getByRole('button', { name: '1: needs a look' }).click();
