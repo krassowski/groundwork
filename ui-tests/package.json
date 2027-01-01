@@ -15,5 +15,6 @@
   "resolutions": {
     "fsevents/node-gyp": "link:../empty-package",
     "@jupyterlab/notebook/@jupyterlab/markedparser-extension": "link:../empty-package"
-  }
+  },
+  "packageManager": "yarn@3.5.0"
 }

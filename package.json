@@ -185,5 +185,6 @@
             "value-no-vendor-prefix": null,
             "no-descending-specificity": null
         }
-    }
+    },
+    "packageManager": "yarn@3.5.0"
 }
