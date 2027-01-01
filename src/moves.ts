@@ -132,6 +132,11 @@ export class FindingMoves {
     const area = detailOf(tiles)!.parentElement!;
     area.style.height = `${move.height}px`;
     area.dataset.resizing = 'true';
+    if (move.to) {
+      // In a list, the finding that closes can be above the next tile.
+      const down = placeOf(tile).top - move.to.top;
+      scrollerOf(tiles)?.scrollBy({ top: down, behavior: 'instant' });
+    }
     if (isMotionReduced()) {
       return;
     }

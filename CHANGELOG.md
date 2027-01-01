@@ -5,6 +5,7 @@
 ### Fixed
 
 - The page no longer jumps after you open the finding of another task. Its height now changes smoothly.
+- In the list of findings that need a look, a click on a finding below the open one no longer moves it out of view.
 
 ## 0.3.0
 

@@ -659,6 +659,25 @@ test.describe('A split question', () => {
       const after = await height();
       expect(middle).toBeCloseTo((before + after) / 2, -1);
     });
+
+    test('keeps the clicked finding of a list in its place', async ({
+      page
+    }) => {
+      const area = page.locator('.groundwork-detail-area');
+      await page.getByRole('button', { name: 'need a look' }).click();
+      await page.getByRole('button', { name: '1: needs a look' }).click();
+      await expect(area.locator('pre')).toHaveText(/1\n1/);
+      const next = page.getByRole('button', { name: '2: needs a look' });
+      const [before, after] = await next.evaluate(async node => {
+        const top = (): number => node.getBoundingClientRect().top;
+        node.scrollIntoView({ block: 'start' });
+        const before = top();
+        node.click();
+        await new Promise(requestAnimationFrame);
+        return [before, top()];
+      });
+      expect(after).toBeCloseTo(before, -1);
+    });
   });
 
   test('shows the levels after an agent compared the findings', async ({
