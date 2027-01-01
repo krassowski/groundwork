@@ -11,7 +11,9 @@ import { contentFor, FakePanel } from './fakes';
 describe('addEntryPoints', () => {
   let panel: FakePanel;
   let commands: CommandRegistry;
-  let prompts: { send: jest.Mock };
+  let prompts: { add: jest.Mock; send: jest.Mock };
+  /** What the person right-clicks. */
+  let target: HTMLElement | undefined;
   let visit: jest.Mock;
   let save: jest.Mock;
   let files: string[];
@@ -32,7 +34,8 @@ describe('addEntryPoints', () => {
     panel = new FakePanel();
     id = insertPrompt(panel.notebook, 0, {}, 'How long?');
     commands = new CommandRegistry();
-    prompts = { send: jest.fn() };
+    prompts = { add: jest.fn(), send: jest.fn() };
+    target = undefined;
     visit = jest.fn();
     save = jest.fn();
     files = [];
@@ -60,10 +63,17 @@ describe('addEntryPoints', () => {
     addEntryPoints({
       app: {
         commands,
+        contextMenuHitTest: (isIt: (node: HTMLElement) => boolean) =>
+          target && isIt(target) ? target : undefined,
         serviceManager: { contents, kernelspecs },
         shell: { activateById: () => undefined }
       } as any,
-      tracker: { currentWidget: panel } as any,
+      tracker: {
+        currentWidget: panel,
+        get activeCell() {
+          return panel.content.activeCell;
+        }
+      } as any,
       load: async () => prompts as any,
       isAvailable: () => true,
       visit,
@@ -92,6 +102,25 @@ describe('addEntryPoints', () => {
     await commands.execute('notebook:run-cell');
     await Promise.resolve();
     expect(prompts.send).not.toHaveBeenCalled();
+  });
+
+  describe('for a cell', () => {
+    beforeEach(() => {
+      panel.notebook.addCell({ cell_type: 'code', source: '1' });
+      panel.activeCellIndex = 0;
+      target = document.createElement('div');
+      target.className = 'jp-Cell';
+      Object.assign(panel.content.widgets[1], { node: target });
+    });
+
+    it.each([
+      ['the active cell from the toolbar', {}, 0],
+      ['the cell that the person right-clicks', { clicked: true }, 1]
+    ])('asks about %s', async (_, args, index) => {
+      await commands.execute(AskCommands.askCell, args);
+      const cell = panel.notebook.cells[index].id;
+      expect(prompts.add).toHaveBeenCalledWith(panel, { cell });
+    });
   });
 
   it('asks about the file in an existing notebook', async () => {

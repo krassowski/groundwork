@@ -42,6 +42,17 @@
         "command": "groundwork:keep-message",
         "selector": ".jp-chat-message-container",
         "rank": 0
+      },
+      {
+        "command": "groundwork:ask-about-cell",
+        "args": { "clicked": true },
+        "selector": ".jp-Notebook .jp-Cell",
+        "rank": 0.1
+      },
+      {
+        "type": "separator",
+        "selector": ".jp-Notebook .jp-Cell",
+        "rank": 0.2
       }
     ]
   },

@@ -1,5 +1,6 @@
 import type { JupyterFrontEnd } from '@jupyterlab/application';
 import type { ICommandPalette } from '@jupyterlab/apputils';
+import type { Cell } from '@jupyterlab/cells';
 import { PathExt } from '@jupyterlab/coreutils';
 import type { IFileBrowserFactory } from '@jupyterlab/filebrowser';
 import type { ILauncher } from '@jupyterlab/launcher';
@@ -70,15 +71,36 @@ export function addEntryPoints(options: IEntryOptions): () => void {
     }
   });
 
+  /** A right-click in the code of a cell does not always make it the active cell. */
+  const clickedCell = (): Cell | undefined => {
+    const node = app.contextMenuHitTest(each =>
+      each.classList.contains('jp-Cell')
+    );
+    return tracker.currentWidget?.content.widgets.find(
+      each => each.node === node
+    );
+  };
+
   commands.addCommand(AskCommands.askCell, {
     label: trans.__('Ask About This Cell'),
     caption: trans.__('Ask an AI agent about this cell'),
     icon: askIcon,
-    describedBy: { args },
+    describedBy: {
+      args: {
+        type: 'object',
+        properties: {
+          clicked: {
+            type: 'boolean',
+            description:
+              'Whether to ask about the cell of the context menu instead of the active cell'
+          }
+        }
+      }
+    },
     isEnabled: hasNotebook,
     isVisible: isAvailable,
-    execute: async () => {
-      const cell = tracker.activeCell?.model.id;
+    execute: async ({ clicked }) => {
+      const cell = (clicked ? clickedCell() : tracker.activeCell)?.model.id;
       const prompts = await load();
       await prompts.add(tracker.currentWidget!, { cell });
     }

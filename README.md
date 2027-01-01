@@ -101,6 +101,7 @@ The robot icon in the left side bar opens a list of your questions, their agents
 ## Ask from the notebook
 
 - "Ask" in the toolbar of a notebook or of a cell adds a question about it.
+- "Ask About This Cell", in the right-click menu of a cell, does the same.
 - "Ask About This File", in the right-click menu of a data file, opens a notebook with the file loaded.
 - "Ask about data" in the launcher of JupyterLab opens a new notebook with an empty question.
 

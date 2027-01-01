@@ -2,6 +2,10 @@
 
 ## 0.3.1
 
+### Added
+
+- Right-click a cell and choose "Ask About This Cell" to ask about it.
+
 ### Fixed
 
 - The page no longer jumps after you open the finding of another task. Its height now changes smoothly.
