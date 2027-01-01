@@ -702,6 +702,8 @@ test.describe('A split question', () => {
       await page.getByRole('button', { name: 'need a look' }).click();
       await page.getByRole('button', { name: '1: needs a look' }).click();
       await expect(area.locator('pre')).toHaveText(/1\n1/);
+      // A smooth scroll that still runs would move the next tile.
+      await expect(area).toBeInViewport({ ratio: 1 });
       const next = page.getByRole('button', { name: '2: needs a look' });
       const [before, after] = await next.evaluate(async node => {
         const top = (): number => node.getBoundingClientRect().top;
