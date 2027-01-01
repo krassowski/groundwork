@@ -349,10 +349,16 @@ function AgentRow(
     ...(last ? [last] : [])
   ].join(' · ');
   return (
-    <li className="groundwork-agent" data-state={state}>
+    <li
+      className={`groundwork-agent${row.task === undefined ? '' : ' groundwork-task-row'}`}
+      data-state={state}
+      data-notebook={row.notebook}
+      data-question={row.id}
+    >
       <button
         type="button"
         className="groundwork-agent-main"
+        data-task={row.task}
         title={trans.__('Show in %1', row.notebook)}
         onClick={() => onShow(row)}
       >

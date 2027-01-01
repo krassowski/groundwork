@@ -44,6 +44,7 @@ import { taskId, parseTaskId } from './format';
 import type { ITask, ITasksChoice, ISplitRequest } from './tasks';
 import { Notebooks } from './notebooks';
 import type { ISettings } from './settings';
+import type { IMessagesTabOptions } from './messagesTab';
 import type { Prompts } from './prompts';
 import { Visits } from './visits';
 import type { IViewOptions, IWantedTask } from './questionView';
@@ -1149,6 +1150,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
         settingsChanged,
         trans
       };
+      viewOptions.set(panel, options);
       const view = new NotebookView(panel, options);
       views.set(panel, view);
       panel.disposed.connect(() => {
@@ -1159,7 +1161,20 @@ const plugin: JupyterFrontEndPlugin<void> = {
       return options;
     };
     const views = new Map<NotebookPanel, NotebookView>();
+    const viewOptions = new WeakMap<NotebookPanel, IViewOptions>();
     const shown = new WeakMap<NotebookPanel, ReturnType<typeof show>>();
+    const showFinding: IMessagesTabOptions['showFinding'] = (
+      panel,
+      id,
+      wanted
+    ) => {
+      const notebook = panel.context.localPath;
+      void showAnswer(notebook, id).then(() => {
+        if (wanted) {
+          taskWanted.emit({ ...wanted, notebook, id });
+        }
+      });
+    };
     const openMessages = addMessagesTab({
       app,
       tracker,
@@ -1168,14 +1183,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
       hasTabs,
       questionIn: panel => views.get(panel)?.splitQuestion ?? null,
       load: async panel => shown.get(panel),
-      showFinding: (panel, id, wanted) => {
-        const notebook = panel.context.localPath;
-        void showAnswer(notebook, id).then(() => {
-          if (wanted) {
-            taskWanted.emit({ ...wanted, notebook, id });
-          }
-        });
-      },
+      showFinding,
       showAnswer: (notebook, id) => void showAnswer(notebook, id),
       showList: () =>
         void import('./sidePanel').then(({ LIST_COMMAND }) =>
@@ -1227,11 +1235,20 @@ const plugin: JupyterFrontEndPlugin<void> = {
 
     let tabReporter: TabReporter | undefined;
     void app.restored.then(async () => {
-      const [{ TabReporter }, { addSidePanel }] = await Promise.all([
-        import('./tabs'),
-        import('./sidePanel')
-      ]);
+      const [{ TabReporter }, { addSidePanel }, { addTaskCommands }] =
+        await Promise.all([
+          import('./tabs'),
+          import('./sidePanel'),
+          import('./taskCommands')
+        ]);
       tabReporter = new TabReporter(app, tracker, current);
+      addTaskCommands({
+        app,
+        tracker,
+        viewOptions: panel => viewOptions.get(panel),
+        showFinding: (panel, id, name) => showFinding(panel, id, { name }),
+        trans
+      });
       const updateSidePanel = addSidePanel({
         app,
         tracker,

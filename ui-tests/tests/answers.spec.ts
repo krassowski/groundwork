@@ -471,6 +471,19 @@ test.describe('A split question', () => {
     await expect(list.getByRole('button', { name: /^1 / })).toBeVisible();
   });
 
+  test('stops an agent from the context menu of the side bar', async ({
+    page
+  }) => {
+    await run(page, 'groundwork:next-task', { question_id });
+    await run(page, 'groundwork:show-agents', {});
+    const list = page.locator('#groundwork-agents');
+    await list.getByRole('button', { name: /^1 / }).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Stop This Agent' }).click();
+    await expect(
+      page.getByRole('button', { name: '1: stopped by you' })
+    ).toBeVisible();
+  });
+
   test('opens its agents over time from the side bar @smoke', async ({
     page
   }) => {

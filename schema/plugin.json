@@ -53,6 +53,46 @@
         "type": "separator",
         "selector": ".jp-Notebook .jp-Cell",
         "rank": 0.2
+      },
+      {
+        "command": "groundwork:show-task",
+        "selector": ".groundwork-task-row",
+        "rank": 1
+      },
+      {
+        "command": "groundwork:show-task-over-time",
+        "selector": "#groundwork-agents .groundwork-task-row",
+        "rank": 2
+      },
+      {
+        "command": "groundwork:open-task-notebook",
+        "selector": ".groundwork-task-row",
+        "rank": 3
+      },
+      {
+        "type": "separator",
+        "selector": ".groundwork-task-row",
+        "rank": 4
+      },
+      {
+        "command": "groundwork:stop-task",
+        "selector": ".groundwork-task-row",
+        "rank": 5
+      },
+      {
+        "command": "groundwork:resume-task",
+        "selector": ".groundwork-task-row",
+        "rank": 6
+      },
+      {
+        "command": "groundwork:ask-again-for-task",
+        "selector": ".groundwork-task-row",
+        "rank": 7
+      },
+      {
+        "command": "groundwork:release-task",
+        "selector": ".groundwork-task-row",
+        "rank": 8
       }
     ]
   },

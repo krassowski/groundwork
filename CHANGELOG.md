@@ -4,6 +4,7 @@
 
 ### Added
 
+- Right-click an agent in the "Agents" list or in the tab "Agents" to stop it, to resume it, or to let another agent take its task.
 - Right-click a cell and choose "Ask About This Cell" to ask about it.
 
 ### Fixed

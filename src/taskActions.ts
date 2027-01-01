@@ -4,17 +4,19 @@ import type { NotebookPanel } from '@jupyterlab/notebook';
 import { findAnswer } from './cells';
 import type { IAboutOptions } from './prompts';
 import type { IViewOptions } from './questionView';
-import type { ITasksRequest } from './tasks';
+import type { ITask, ITasksRequest } from './tasks';
 import {
   goOnMessage,
   haltTasks,
   noteTold,
   readTasks,
+  releaseTask,
   reopenTasks,
   resumeTask,
   stoppedMessage,
   stoppedTaskMessage,
   stopTask,
+  takenMessage,
   taskNamed,
   undoBothRight,
   undoRequest,
@@ -133,6 +135,16 @@ export class TaskActions {
     if (needsAgent) {
       await this.goOn([name]);
     }
+  }
+
+  /** Another agent takes each of these tasks from the one that has it. */
+  async release(tasks: ITask[]): Promise<void> {
+    tasks.forEach(task => {
+      const message = takenMessage(task);
+      this._options.stopTask(this._panel, this._id, task, message);
+      releaseTask(this._notebook, this._id, task.name);
+    });
+    await this.goOn(tasks.map(({ name }) => name));
   }
 
   /** Two tasks have different choices, and the person finds both right. */

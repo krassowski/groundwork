@@ -126,6 +126,9 @@ export class MessagesTab extends Panel {
   private _name(): void {
     const { trans } = this._options;
     const { localPath } = this.notebook.context;
+    // The context menu of a row reads these.
+    this.node.dataset.notebook = localPath;
+    this.node.dataset.question = this.question;
     this.title.label = trans.__('Agents: %1', PathExt.basename(localPath));
     this.title.caption = trans.__(
       'The agents of %1, and their messages',

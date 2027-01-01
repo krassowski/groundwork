@@ -252,7 +252,7 @@ const Row = React.memo(function Row(props: IRowProps): JSX.Element {
   const waits = props.isNow && task.state === 'waiting' && task.wanted;
   return (
     <div
-      className="groundwork-row"
+      className="groundwork-row groundwork-task-row"
       data-state={state}
       data-picked={isPicked ? 'true' : undefined}
       data-faded={isFaded ? 'true' : undefined}

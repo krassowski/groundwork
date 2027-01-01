@@ -53,13 +53,11 @@ import {
   decideTask,
   doubleCheckOf,
   forgetDoubleCheck,
-  takenMessage,
   isSilent,
   messagesOf,
   workLimitsOf,
   readTasks,
   refreshFindings,
-  releaseTask,
   splitOf,
   tablePath,
   toDoubleCheck,
@@ -525,8 +523,7 @@ export class QuestionView implements IDisposable {
   }
 
   private _renderTasks(answer: IAnswer): JSX.Element | null {
-    const { loadTask, openTask, openTable, prompts, stopTask, trans } =
-      this._options;
+    const { loadTask, openTask, openTable, prompts, trans } = this._options;
     const { autoStart } = this._options;
     const tasks = readTasks(answer);
     const notebook = this._panel.content.model!.sharedModel;
@@ -598,13 +595,7 @@ export class QuestionView implements IDisposable {
         onOpenTable={() => openTable(this._panel, tablePath(answer))}
         load={task => loadTask(this._panel, task)}
         onOpen={task => openTask(this._panel, task)}
-        onRelease={released => {
-          released.forEach(task => {
-            stopTask(this._panel, answer.id, task, takenMessage(task));
-            releaseTask(notebook, answer.id, task.name);
-          });
-          void this._actions.goOn(released.map(({ name }) => name));
-        }}
+        onRelease={released => void this._actions.release(released)}
         onResolve={(task, { by, text }) => {
           const place = taskId({ question: answer.id, name: task.name });
           const own = findAnswer(notebook, place);
