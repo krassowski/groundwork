@@ -484,6 +484,22 @@ test.describe('A split question', () => {
     ).toBeVisible();
   });
 
+  test('has only entries about the task in the context menu of its tile', async ({
+    page
+  }) => {
+    await run(page, 'groundwork:next-task', { question_id });
+    const tile = page.getByRole('button', { name: '1: an agent is working' });
+    await tile.click({ button: 'right' });
+    const entries = page.getByRole('menu').getByRole('menuitem');
+    await expect(entries).toHaveText([
+      'Show Below the Question',
+      'Show the Agents over Time',
+      'Open Its Notebook',
+      'Stop This Agent',
+      'Let Another Agent Take It'
+    ]);
+  });
+
   test('opens its agents over time from the side bar @smoke', async ({
     page
   }) => {
@@ -1119,7 +1135,7 @@ test.describe('The messages of the agents', () => {
     });
 
     test('while the keyboard is on its row', async ({ page }) => {
-      await page.locator('[data-task="2"]').press('ArrowUp');
+      await page.locator('.groundwork-row [data-task="2"]').press('ArrowUp');
       await page.keyboard.press('Tab');
       await expect(stop).toBeFocused();
     });

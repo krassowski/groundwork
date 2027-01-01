@@ -53,6 +53,8 @@ const SAMPLE_SIZE = 5;
 const TILE = '.groundwork-tile';
 
 export interface ITasksGridProps {
+  /** The ID of the question. */
+  question: string;
   tasks: ITask[];
   /** A new object each time, so that one task can be opened twice. */
   wanted?: Pick<IWantedTask, 'name' | 'filter'> | null;
@@ -426,7 +428,11 @@ export function TasksGrid(props: ITasksGridProps): JSX.Element {
   );
   const words = stateWords(trans);
   return (
-    <div className="groundwork-tasks" {...pauseOnUse(props.onPause)}>
+    <div
+      className="groundwork-tasks"
+      data-question={props.question}
+      {...pauseOnUse(props.onPause)}
+    >
       <div className="groundwork-summary-line">
         <Summary {...props} tasks={tasks} />
         <LinkButton onClick={() => props.onShowMessages()}>
@@ -538,6 +544,8 @@ export function TasksGrid(props: ITasksGridProps): JSX.Element {
               <button
                 type="button"
                 className="groundwork-tile"
+                data-task={each.name}
+                data-jp-suppress-context-menu="true"
                 data-state={state}
                 data-comparing={isComparing ? 'true' : undefined}
                 data-assumed-differently={

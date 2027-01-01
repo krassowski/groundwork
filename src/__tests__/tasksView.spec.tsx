@@ -56,6 +56,7 @@ describe('TasksGrid', () => {
     act(() =>
       root.render(
         <TasksGrid
+          question="q"
           tasks={[]}
           chat={true}
           split={{ instructions: 'Compare {task}.' }}

@@ -536,6 +536,7 @@ export class QuestionView implements IDisposable {
     const isAnswered = dependentsOf(this._answers, answer.id).length > 0;
     return tasks.length === 0 ? null : (
       <TasksGrid
+        question={answer.id}
         tasks={tasks}
         silent={tasks
           .filter(task =>

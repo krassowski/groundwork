@@ -3,6 +3,7 @@ import './silenceYjsWarning';
 import { Notification } from '@jupyterlab/apputils';
 import { nullTranslator } from '@jupyterlab/translation';
 import { CommandRegistry } from '@lumino/commands';
+import type { IDisposable } from '@lumino/disposable';
 
 import { addTaskCommands, TaskCommands } from '../taskCommands';
 import type { ITask } from '../tasks';
@@ -13,6 +14,7 @@ describe('the commands for a task', () => {
   let fake: FakePanel;
   let id: string;
   let commands: CommandRegistry;
+  let added: IDisposable;
   let lastSign: number;
   let unasked: string[];
   /** What the person right-clicks. */
@@ -33,6 +35,23 @@ describe('the commands for a task', () => {
     button.dataset.task = name;
     row.append(button);
     target = row;
+  };
+  const clickTile = (name: string, init: MouseEventInit = {}): MouseEvent => {
+    const question = document.createElement('div');
+    question.dataset.question = id;
+    target = document.createElement('button');
+    target.className = 'groundwork-tile';
+    target.dataset.task = name;
+    question.append(target);
+    fake.node.append(question);
+    document.body.append(fake.node);
+    const event = new MouseEvent('contextmenu', {
+      bubbles: true,
+      cancelable: true,
+      ...init
+    });
+    target.dispatchEvent(event);
+    return event;
   };
   const task = (name: string): ITask => taskNamed(fake.notebook, id, name)!;
   const shown = (): string[] =>
@@ -61,7 +80,7 @@ describe('the commands for a task', () => {
     writeTask(fake.notebook, id, 'Chile', { state: 'working' });
     writeTask(fake.notebook, id, 'Peru', { state: 'done', finding: 'Yes' });
     commands = new CommandRegistry();
-    addTaskCommands({
+    added = addTaskCommands({
       app: {
         commands,
         contextMenuHitTest: (isIt: (node: HTMLElement) => boolean) =>
@@ -85,6 +104,8 @@ describe('the commands for a task', () => {
       trans: nullTranslator.load('whybook_groundwork')
     });
   });
+
+  afterEach(() => added.dispose());
 
   it('are not in the menu of anything else', () => {
     expect(shown()).toEqual([]);
@@ -168,6 +189,33 @@ describe('the commands for a task', () => {
     await commands.execute(TaskCommands.showOverTime);
     expect(showMessages).toHaveBeenCalledWith(fake.panel, id, {
       task: 'Peru'
+    });
+  });
+
+  describe('for a tile', () => {
+    const entries = (): (string | null)[] =>
+      [
+        ...document.querySelectorAll(
+          '.lm-Menu-item[data-type="command"]:not(.lm-mod-hidden) .lm-Menu-itemLabel'
+        )
+      ].map(each => each.textContent);
+
+    afterEach(() => fake.node.remove());
+
+    it('are in a menu of their own', () => {
+      clickTile('Chile');
+      expect(entries()).toEqual([
+        'Show Below the Question',
+        'Show the Agents over Time',
+        'Open Its Notebook',
+        'Stop This Agent',
+        'Let Another Agent Take It'
+      ]);
+    });
+
+    it('leave Shift to the menu of the browser', () => {
+      const { defaultPrevented } = clickTile('Chile', { shiftKey: true });
+      expect([defaultPrevented, entries()]).toEqual([false, []]);
     });
   });
 

@@ -2,6 +2,9 @@ import type { JupyterFrontEnd } from '@jupyterlab/application';
 import { Notification } from '@jupyterlab/apputils';
 import type { INotebookTracker, NotebookPanel } from '@jupyterlab/notebook';
 import type { TranslationBundle } from '@jupyterlab/translation';
+import { MenuSvg } from '@jupyterlab/ui-components';
+import type { IDisposable } from '@lumino/disposable';
+import { DisposableDelegate } from '@lumino/disposable';
 
 import { findAnswer } from './cells';
 import type { IViewOptions } from './questionView';
@@ -11,7 +14,7 @@ import type { ITask } from './tasks';
 import { isSilent, readTasks, withSilent } from './tasks';
 import { copiedWords } from './tasksView';
 
-/** In the context menu of a row with the class `groundwork-task-row`. */
+/** In the context menu of a tile, and of a row with the class `groundwork-task-row`. */
 export namespace TaskCommands {
   export const show = 'groundwork:show-task';
   export const showOverTime = 'groundwork:show-task-over-time';
@@ -21,6 +24,17 @@ export namespace TaskCommands {
   export const askAgain = 'groundwork:ask-again-for-task';
   export const release = 'groundwork:release-task';
 }
+
+/** The entries for a tile. The schema has the ones for a row. */
+const TILE_ENTRIES = [
+  [TaskCommands.show, TaskCommands.showOverTime, TaskCommands.openNotebook],
+  [
+    TaskCommands.stop,
+    TaskCommands.resume,
+    TaskCommands.askAgain,
+    TaskCommands.release
+  ]
+];
 
 export interface ITaskCommandsOptions {
   app: JupyterFrontEnd;
@@ -42,18 +56,25 @@ interface IClickedTask {
   options: IViewOptions;
 }
 
-/** Adds the commands for the task that the person right-clicks. */
-export function addTaskCommands(options: ITaskCommandsOptions): void {
+/** Adds the commands for the task that the person right-clicks. Disposing takes out the menu of the tiles. */
+export function addTaskCommands(options: ITaskCommandsOptions): IDisposable {
   const { app, tracker, viewOptions, showFinding, trans } = options;
 
   const clicked = (): IClickedTask | null => {
     const row = app.contextMenuHitTest(node =>
-      node.classList.contains('groundwork-task-row')
+      node.matches('.groundwork-task-row, .groundwork-tile')
     );
-    const name = row?.querySelector<HTMLElement>('[data-task]')?.dataset.task;
+    const name =
+      row?.dataset.task ??
+      row?.querySelector<HTMLElement>('[data-task]')?.dataset.task;
     const { notebook, question: id } =
       row?.closest<HTMLElement>('[data-question]')?.dataset ?? {};
-    const panel = tracker.find(({ context }) => context.localPath === notebook);
+    // A tile is in the notebook with its question.
+    const panel = tracker.find(({ context, node }) =>
+      notebook === undefined
+        ? node.contains(row ?? null)
+        : context.localPath === notebook
+    );
     const own = panel && viewOptions(panel);
     const sharedModel = panel?.content.model?.sharedModel;
     const answer = sharedModel && id && findAnswer(sharedModel, id);
@@ -162,4 +183,26 @@ export function addTaskCommands(options: ITaskCommandsOptions): void {
       noteCopied(found);
     }
   );
+
+  // The context menu of JupyterLab would add all entries for the cell.
+  const menu = new MenuSvg({ commands: app.commands });
+  TILE_ENTRIES.forEach((entries, i) => {
+    if (i > 0) {
+      menu.addItem({ type: 'separator' });
+    }
+    entries.forEach(command => menu.addItem({ command }));
+  });
+  // JupyterLab listens before this, and notes what the person clicked.
+  const open = (event: MouseEvent): void => {
+    const isTile = (event.target as Element).closest('.groundwork-tile');
+    if (isTile && !event.shiftKey && clicked()) {
+      event.preventDefault();
+      menu.open(event.clientX, event.clientY);
+    }
+  };
+  document.addEventListener('contextmenu', open);
+  return new DisposableDelegate(() => {
+    document.removeEventListener('contextmenu', open);
+    menu.dispose();
+  });
 }
