@@ -25,7 +25,7 @@ interface IMove {
   to?: IPlace;
   /** A copy of the finding that closes. */
   leaving: HTMLElement;
-  /** The height of that finding, in pixels. */
+  /** The height of the area with that finding, in pixels. */
   height: number;
 }
 
@@ -65,14 +65,16 @@ export function scrollTo(view: ISpan, tile: ISpan, finding: ISpan): number {
 /** One smooth scroll, and none while the page shows the finding. */
 export function scrollToFinding(tiles: HTMLElement): void {
   const tile = tiles.querySelector<HTMLElement>(OPEN_TILE);
-  const area = detailOf(tiles)?.parentElement;
+  const detail = detailOf(tiles);
   const view = scrollerOf(tiles);
-  if (!tile || !area || !view) {
+  if (!tile || !detail || !view) {
     return;
   }
-  const [shown, from, to] = [view, tile, area].map(each =>
+  const [shown, from, { top }] = [view, tile, detail.parentElement!].map(each =>
     each.getBoundingClientRect()
   );
+  // The area may still grow or shrink to this height.
+  const to = { top, bottom: top + wholeHeight(detail) };
   view.scrollBy({
     top: scrollTo(shown, from, to),
     behavior: isMotionReduced() ? 'auto' : 'smooth'
@@ -98,14 +100,6 @@ export function isMotionReduced(): boolean {
 
 /** Shows the way from the open finding to the next one, on the tiles and in the area below. */
 export class FindingMoves {
-  /** Settles when the page stands still again. */
-  ended: Promise<unknown> = Promise.resolve();
-
-  /** The height of the finding that closes, in pixels. */
-  get height(): number | undefined {
-    return this._move?.height;
-  }
-
   /** Call it before the page opens another finding. */
   prepare(tiles: HTMLElement, next?: HTMLElement): void {
     const tile = tiles.querySelector<HTMLElement>(OPEN_TILE);
@@ -121,11 +115,11 @@ export class FindingMoves {
       from: placeOf(tile),
       to: next && placeOf(next),
       leaving,
-      height: detail.offsetHeight
+      height: detail.parentElement!.offsetHeight
     };
   }
 
-  /** Call it after the page has changed. */
+  /** Call it after the page has changed. The area keeps its height until `resize`. */
   show(tiles: HTMLElement): void {
     const move = this._move;
     this._move = null;
@@ -134,7 +128,10 @@ export class FindingMoves {
     if (!move || !tile) {
       return;
     }
-    scrollToFinding(tiles);
+    this._resizing?.cancel();
+    const area = detailOf(tiles)!.parentElement!;
+    area.style.height = `${move.height}px`;
+    area.dataset.resizing = 'true';
     if (isMotionReduced()) {
       return;
     }
@@ -146,17 +143,53 @@ export class FindingMoves {
       moveTile(tiles, tile, move, outline),
       ...moveDetail(tiles, move, sideOf(move.from, move.to ?? placeOf(tile)))
     ];
-    this.ended = Promise.all(animations.map(each => each.finished)).then(() =>
+    void Promise.all(animations.map(each => each.finished)).then(() =>
       added.forEach(each => each.remove())
     );
   }
 
+  /** Call it when the page has the whole finding: the area gets the height of it. */
+  resize(tiles: HTMLElement): void {
+    const detail = detailOf(tiles)!;
+    const area = detail.parentElement!;
+    if (!area.dataset.resizing) {
+      return;
+    }
+    const heights = [area.offsetHeight, wholeHeight(detail)];
+    this._resizing?.cancel();
+    area.style.height = '';
+    const end = (): void => {
+      delete area.dataset.resizing;
+    };
+    if (isMotionReduced()) {
+      end();
+      return;
+    }
+    const resizing = area.animate(
+      heights.map(each => ({ height: `${each}px` })),
+      TIMING
+    );
+    this._resizing = resizing;
+    resizing.finished.then(end, () => {
+      // The area keeps its height for the next finding.
+    });
+  }
+
   private _added: HTMLElement[] = [];
   private _move: IMove | null = null;
+  private _resizing: Animation | null = null;
 }
 
 function detailOf(tiles: HTMLElement): HTMLElement | null {
   return tiles.parentElement!.querySelector('.groundwork-detail');
+}
+
+/** The height of a finding when its area does not limit it, in pixels. */
+function wholeHeight(detail: HTMLElement): number {
+  detail.style.height = 'auto';
+  const { height } = detail.getBoundingClientRect();
+  detail.style.height = '';
+  return height;
 }
 
 function placeOf(tile: HTMLElement): IPlace {
@@ -206,20 +239,20 @@ function moveDetail(
   const detail = detailOf(tiles)!;
   const area = detail.parentElement!;
   area.append(leaving);
-  const { clientWidth: width, clientHeight: height } = area;
-  const [x, y] = {
-    left: [-width, 0],
-    right: [width, 0],
-    above: [0, -height],
-    below: [0, height]
+  // In percent, because the height of both changes on the way.
+  const [start, end] = {
+    left: ['-100%, 0', '100%, 0'],
+    right: ['100%, 0', '-100%, 0'],
+    above: ['0, -100%', '0, 100%'],
+    below: ['0, 100%', '0, -100%']
   }[side];
   return [
     detail.animate(
-      [{ transform: translate(x, y) }, { transform: 'none' }],
+      [{ transform: `translate(${start})` }, { transform: 'none' }],
       TIMING
     ),
     leaving.animate(
-      [{ transform: 'none' }, { transform: translate(-x, -y) }],
+      [{ transform: 'none' }, { transform: `translate(${end})` }],
       UNTIL_REMOVED
     )
   ];

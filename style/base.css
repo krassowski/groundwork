@@ -185,7 +185,7 @@
 }
 
 .groundwork-leaving {
-  inset: 0 0 auto;
+  inset: 0;
   position: absolute;
 }
 
@@ -194,6 +194,12 @@
   overflow: clip;
   overflow-clip-margin: 4px;
   pointer-events: none;
+}
+
+.groundwork-leaving,
+.groundwork-detail-area[data-resizing] > .groundwork-detail {
+  height: 100%;
+  overflow: clip;
 }
 
 .groundwork-option {

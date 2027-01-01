@@ -1113,6 +1113,23 @@ describe('TasksGrid', () => {
       expect(moved()).toEqual([]);
     });
 
+    it('changes the height of the area along with the findings', async () => {
+      jest
+        .spyOn(HTMLElement.prototype, 'offsetHeight', 'get')
+        .mockReturnValue(900);
+      jest
+        .spyOn(Element.prototype, 'getBoundingClientRect')
+        .mockReturnValue({ height: 400 } as DOMRect);
+      await click('Peru');
+      await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 50));
+      });
+      expect(animate).toHaveBeenLastCalledWith(
+        [{ height: '900px' }, { height: '400px' }],
+        expect.anything()
+      );
+    });
+
     it('has one finding after the movement', async () => {
       await click('Peru');
       const area = host.querySelector('.groundwork-detail-area')!;

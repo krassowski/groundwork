@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+### Fixed
+
+- The page no longer jumps after you open the finding of another task. Its height now changes smoothly.
+
 ## 0.3.0
 
 ### Added

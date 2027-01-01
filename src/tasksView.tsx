@@ -403,8 +403,8 @@ export function TasksGrid(props: ITasksGridProps): JSX.Element {
       setDecided(null);
       choose(name, true);
     },
-    moves,
-    onDrawn: () => scrollToFinding(tiles.current!),
+    onScroll: () => scrollToFinding(tiles.current!),
+    onWhole: () => moves.resize(tiles.current!),
     takesFocus: isOpened,
     decided: isOpened ? decided : null,
     onUndoDecided: undone => {
@@ -1198,9 +1198,10 @@ interface ITaskDetailProps extends ITasksGridProps {
   links: ILink[];
   /** Whether the row above has the name and the finding. */
   isInList?: boolean;
-  moves: FindingMoves;
-  /** The area has its height. */
-  onDrawn: () => void;
+  /** Brings the finding into view. */
+  onScroll: () => void;
+  /** The page has the finding with its outputs. */
+  onWhole: () => void;
   takesFocus: boolean;
   /** Opens the finding of another task. */
   onChoose: (name: string) => void;
@@ -1211,10 +1212,7 @@ interface ITaskDetailProps extends ITasksGridProps {
 
 function TaskDetail(props: ITaskDetailProps): JSX.Element {
   const { task, isInList, load, onOpen, onRelease, rendermime, trans } = props;
-  const { moves, onDrawn } = props;
   const [outputs, setOutputs] = React.useState<IOutput[] | null>(null);
-  /** The area keeps its height until the page has the new outputs. */
-  const [height, setHeight] = React.useState(moves.height);
   const detail = React.useRef<HTMLDivElement>(null);
   const [note, setNote] = React.useState<string | null>(null);
   const isUnasked = props.unasked.includes(task.name);
@@ -1251,15 +1249,14 @@ function TaskDetail(props: ITaskDetailProps): JSX.Element {
       // A chart has its height once its image is loaded.
       const images = [...detail.current!.querySelectorAll('img')];
       await Promise.all(images.map(each => each.decode().catch(() => null)));
-      await moves.ended;
       if (current) {
         const isWhole = outputs !== null || !isDone;
-        if (isWhole) {
-          setHeight(undefined);
-        }
         if (!isInView.current) {
-          onDrawn();
+          props.onScroll();
           isInView.current = isWhole;
+        }
+        if (isWhole) {
+          props.onWhole();
         }
       }
     });
@@ -1272,7 +1269,6 @@ function TaskDetail(props: ITaskDetailProps): JSX.Element {
     <div
       className="groundwork-detail"
       ref={detail}
-      style={{ minHeight: height }}
       tabIndex={-1}
       role="group"
       aria-label={withoutMarks(`${task.name}: ${task.finding ?? ''}`)}

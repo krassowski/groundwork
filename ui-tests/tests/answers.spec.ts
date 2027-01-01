@@ -612,6 +612,55 @@ test.describe('A split question', () => {
     ).toBeVisible();
   });
 
+  test.describe('with a tall finding and a low one', () => {
+    test.beforeEach(async ({ page }) => {
+      for (const [task, cell] of [
+        ['1', "print('1\\n' * 20)"],
+        ['2', 'number']
+      ]) {
+        const { notebook } = await run(page, 'groundwork:next-task', {
+          question_id,
+          task
+        });
+        const request = { notebook, question: 'Is it even?', cells: [cell] };
+        const { answer_id } = await run(page, 'groundwork:write', request);
+        const wait = { answer_id, notebook, milliseconds: 20_000 };
+        await run(page, 'groundwork:wait', wait);
+        const finding = `${task} is a number`;
+        const result = { question_id, task, finding, needs_look: true };
+        await run(page, 'groundwork:finish-task', result);
+      }
+    });
+
+    test('shrinks the area along with the movement', async ({ page }) => {
+      const area = page.locator('.groundwork-detail-area');
+      const height = (): Promise<number> =>
+        area.evaluate(node => node.getBoundingClientRect().height);
+      await page.getByRole('button', { name: '1: needs a look' }).click();
+      await expect(area.locator('pre')).toHaveText(/1\n1/);
+      const before = await height();
+      const halfway = area.evaluate(async node => {
+        for (let frame = 0; frame < 120; frame++) {
+          const [resizing] = node.getAnimations();
+          if (resizing) {
+            resizing.pause();
+            resizing.currentTime = 110;
+            const { height } = node.getBoundingClientRect();
+            resizing.finish();
+            return height;
+          }
+          await new Promise(requestAnimationFrame);
+        }
+        return node.getBoundingClientRect().height;
+      });
+      await page.getByRole('button', { name: '2: needs a look' }).click();
+      const middle = await halfway;
+      await expect(area.locator('> *')).toHaveCount(1);
+      const after = await height();
+      expect(middle).toBeCloseTo((before + after) / 2, -1);
+    });
+  });
+
   test('shows the levels after an agent compared the findings', async ({
     page
   }) => {
